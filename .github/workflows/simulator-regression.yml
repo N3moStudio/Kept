@@ -35,7 +35,7 @@ jobs:
   simulator-products:
     needs: preflight
     name: Build simulator test products
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 40
     outputs:
       phone_matrix: ${{ steps.prepare.outputs.phone_matrix }}
@@ -73,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.simulator-products.outputs.phone_matrix) }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 82
     steps:
       - uses: actions/checkout@v4
@@ -104,7 +104,7 @@ jobs:
   upgrade:
     name: Compare v7 with v9 and restart
     needs: simulator-products
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -132,7 +132,7 @@ jobs:
 
   overview-profile:
     name: Profile Overview on three years of data
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
@@ -160,7 +160,7 @@ jobs:
 
   csv-profile:
     name: Compare Swift and Rust CSV import previews
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -179,7 +179,7 @@ jobs:
       fail-fast: false
       matrix:
         name: [unit, ipad]
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 82
     steps:
       - uses: actions/checkout@v4
@@ -210,7 +210,7 @@ jobs:
   device:
     name: Verify and encrypt the personal iOS package
     needs: preflight
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
