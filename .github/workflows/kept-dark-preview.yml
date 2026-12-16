@@ -1,0 +1,99 @@
+name: Kept Dark Cards and device verification
+on:
+  push:
+    branches: [qa/kept-24-dark-cards]
+permissions:
+  contents: read
+jobs:
+  device:
+    name: Verify and encrypt the personal iOS package
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - name: Build unsigned IPA and verify device binaries
+        run: bash Scripts/package-personal.sh
+      - name: Encrypt for the owner's local key
+        shell: bash
+        run: |
+          set -euo pipefail
+          ipa=(.build-personal-*/Kept-1.0.15-build-24.ipa)
+          test "${#ipa[@]}" = 1
+          test -s "${ipa[0]}"
+          node Scripts/seal-device-build.cjs "${ipa[0]}" "$RUNNER_TEMP/Kept-24.bin"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kept-24-encrypted
+          path: ${{ runner.temp }}/Kept-24.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  preview:
+    name: Dark Cards on iPhone
+    runs-on: macos-26-intel
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the same test products
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          python3 Scripts/check-brand.py
+          python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DD" "$RUNNER_TEMP/plan"
+      - name: Exercise the dark theme, relaunch and capture Today
+        run: python3 Scripts/simulator-regression.py appearance-dark "$RUNNER_TEMP/DD/Build" "$RUNNER_TEMP/evidence"
+      - name: Export original screenshot attachments
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          if [ -d evidence/Tests.xcresult ]; then
+            xcrun xcresulttool export attachments --path evidence/Tests.xcresult --output-path captures
+            python3 - <<'PY'
+          import json, pathlib, shutil
+          root = pathlib.Path('captures')
+          dest = pathlib.Path('preview')
+          dest.mkdir()
+          for item in json.loads((root/'manifest.json').read_text()):
+              for a in item.get('attachments', []):
+                  name = a.get("suggestedHumanReadableName", "")
+                  for screen in ("dark-cards-settings", "dark-cards-today", "01-habit-cards", "02-time-since", "03-tracker-detail"):
+                      if screen in name:
+                          p = root / a["exportedFileName"]
+                          if p.is_file() and p.resolve().parent == root.resolve():
+                              print(screen, p.name)
+                              shutil.copyfile(p, dest/(screen+p.suffix))
+          PY
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kept-24-preview
+          path: |
+            ${{ runner.temp }}/preview/
+            ${{ runner.temp }}/captures/manifest.json
+            ${{ runner.temp }}/evidence/*.json
+            ${{ runner.temp }}/evidence/*.log
+            ${{ runner.temp }}/plan/*.log
+            ${{ runner.temp }}/evidence/*.txt
+          retention-days: 7
+      - name: Preserve the raw test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kept-24-dark-results
+          path: ${{ runner.temp }}/evidence/Tests.xcresult
+          retention-days: 3
