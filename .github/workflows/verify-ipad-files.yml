@@ -1,0 +1,30 @@
+name: Kept 25 iPad file picker verification
+on:
+  push:
+    branches: [qa/kept-25-files]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  files:
+    name: iPad backup and history using the native Files picker
+    runs-on: macos-26-intel
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build test products and exercise both native Files cases
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DD" "$RUNNER_TEMP/plan"
+          python3 Scripts/simulator-regression.py ipad-files "$RUNNER_TEMP/DD/Build" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iPad-Files-25
+          path: ${{ runner.temp }}/evidence
+          retention-days: 3
