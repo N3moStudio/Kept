@@ -33,6 +33,7 @@ struct HabitRowView: View {
     let streak: Int
     let scorePercent: Int
     var showsHistoryCalendar = false
+    var compactCard = false
     var timerSession: HabitTimerSession? = nil
     /// Binary / negative: fires the toggle. `nil` for counter / timer.
     let onToggle: (() -> Void)?
@@ -305,7 +306,7 @@ struct HabitRowView: View {
     }
 
     private var counterStepperFull: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: compactCard ? 0 : 8) {
             counterMinusButton
             countLabel(counterCountText)
             counterPlusButton
@@ -373,6 +374,7 @@ struct HabitRowView: View {
 
     private var counterCountText: Text {
         guard case .counter(let target) = habit.type else { return Text(verbatim: "") }
+        if compactCard { return Text(verbatim: (state.valueToday ?? 0).formatted()) }
         return Text(verbatim: "\((state.valueToday ?? 0).formatted())/\(target.formatted())")
     }
 

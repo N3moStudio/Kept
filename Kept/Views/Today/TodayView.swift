@@ -66,6 +66,8 @@ struct TodayView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appTheme) private var appTheme
     @Environment(\.habitTheme) private var habitTheme
+    @State private var arrangingCards = false
+    @Environment(\.dynamicTypeSize) private var cardTypeSize
     @AppStorage("personal.todayLayout") private var todayLayout = "list"
 
     /// The card in the slot at the bottom of the list, if any — the
@@ -195,18 +197,39 @@ struct TodayView: View {
         .navigationSplitViewStyle(.balanced)
     }
 
+    private var darkCards: Bool {
+        todayLayout == "cards" && colorScheme == .dark
+            && (appTheme ?? habitTheme).current == .kept && habitTheme.current == .kept
+    }
+
+    private var compactCards: Bool { darkCards && !cardTypeSize.isAccessibilitySize }
+    private var showsGrips: Bool { !compactCards || arrangingCards }
+
+    @ViewBuilder
+    private func sectionLabel(_ title: LocalizedStringKey) -> some View {
+        if compactCards {
+            Text(title)
+                .font(.footnote.weight(.regular))
+                .textCase(.uppercase)
+                .padding(.leading, 8)
+                .foregroundStyle(Color.keptForegroundSecondary)
+        } else {
+            Text(title).foregroundStyle(Color.keptForegroundSecondary)
+        }
+    }
+
     private var todayColumn: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.keptBackground.ignoresSafeArea())
             .navigationTitle(Text("Today"))
             .toolbar {
-                if #available(iOS 26.0, *), todayLayout == "cards", colorScheme == .dark,
-                   (appTheme ?? habitTheme).current == .kept {
+                if #available(iOS 26.0, *), darkCards {
                     ToolbarItem(placement: .largeTitle) {
                         Text("Today")
                             .font(.custom("Fraunces-Regular", size: 34, relativeTo: .largeTitle))
                             .foregroundStyle(Color.keptForeground)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityAddTraits(.isHeader)
                     }
                 }
@@ -215,6 +238,11 @@ struct TodayView: View {
                         Picker("View", selection: $todayLayout) {
                             Label("List", systemImage: "list.bullet").tag("list")
                             Label("Cards", systemImage: "rectangle.grid.1x2").tag("cards")
+                        }
+                        if compactCards {
+                            Toggle(isOn: $arrangingCards) {
+                                Label("Reorder habits", systemImage: "line.3.horizontal")
+                            }
                         }
                     } label: {
                         Label("View", systemImage: todayLayout == "cards" ? "rectangle.grid.1x2" : "list.bullet")
@@ -330,19 +358,19 @@ struct TodayView: View {
                     Section {
                         rows(in: due, selected: selected)
                     } header: {
-                        Text("Scheduled")
-                            .foregroundStyle(Color.keptForegroundSecondary)
+                        sectionLabel("Scheduled")
                     }
                 }
                 if !other.isEmpty {
                     Section {
                         rows(in: other, selected: selected)
                     } header: {
-                        Text("Not scheduled today")
-                            .foregroundStyle(Color.keptForegroundSecondary)
+                        sectionLabel("Not scheduled today")
                     } footer: {
-                        Text("Hold and drag the handle to reorder. Hold the habit for Delete.")
-                            .foregroundStyle(Color.keptForegroundSecondary)
+                        if showsGrips {
+                            Text("Hold and drag the handle to reorder. Hold the habit for Delete.")
+                                .foregroundStyle(Color.keptForegroundSecondary)
+                        }
                     }
                 }
                 switch card {
@@ -375,7 +403,8 @@ struct TodayView: View {
                 CheckInUndoBar(action: $pendingUndo, error: $mutationError) { id in record(for: id) }
             }
             .sensoryFeedback(.selection, trigger: reorderFeedback)
-            .onDisappear { reorder.cancel() }
+            .onDisappear { reorder.cancel(); arrangingCards = false }
+            .onChange(of: compactCards) { _, _ in arrangingCards = false; reorder.cancel() }
             .onChange(of: scenePhase) { _, phase in if phase != .active { reorder.cancel() } }
             .onChange(of: activeHabits.map(\.id)) { _, _ in reorder.cancel() }
             .transaction { if reduceMotion { $0.animation = nil } }
@@ -409,6 +438,7 @@ struct TodayView: View {
                 ) * 100).rounded()
             ),
             showsHistoryCalendar: todayLayout == "cards",
+            compactCard: compactCards && !arrangingCards,
             timerSession: item.timerSession,
             onToggle: canToggle(item) ? { toggle(item.id) } : nil,
             onCounterIncrement: isCounter(item) ? { logStep(.increment, for: item.id) } : nil,
@@ -428,19 +458,22 @@ struct TodayView: View {
                     NavigationLink(value: HabitRoute(id: item.id)) { cardContent(rowView, item: item) }
                 }
             }
-            ReorderGrip(name: item.habit.name, identifier: "reorder.habit.\(item.id)",
-                id: item.id,
-                begin: { reorder.begin(item.id, among: sectionIDs, reduceMotion: reduceMotion) },
-                session: reorder,
-                commit: saveHabitOrder,
-                moveUp: index > 0 ? { moveHabits(sectionIDs, from: IndexSet(integer: index), to: index - 1) } : nil,
-                moveDown: index + 1 < sectionIDs.count ? { moveHabits(sectionIDs, from: IndexSet(integer: index), to: index + 2) } : nil)
-                .padding(.vertical, todayLayout == "cards" ? 8 : 0)
+            if showsGrips {
+                ReorderGrip(name: item.habit.name, identifier: "reorder.habit.\(item.id)",
+                    id: item.id,
+                    begin: { reorder.begin(item.id, among: sectionIDs, reduceMotion: reduceMotion) },
+                    session: reorder,
+                    commit: saveHabitOrder,
+                    moveUp: index > 0 ? { moveHabits(sectionIDs, from: IndexSet(integer: index), to: index - 1) } : nil,
+                    moveDown: index + 1 < sectionIDs.count ? { moveHabits(sectionIDs, from: IndexSet(integer: index), to: index + 2) } : nil)
+                    .padding(.vertical, todayLayout == "cards" ? 8 : 0)
+            }
         }
         // A custom row fill replaces the system's selection highlight,
         // so the selected row has to draw its own.
         .listRowBackground(RoundedRectangle(cornerRadius: todayLayout == "cards" ? 18 : 0)
-            .fill(isSelected ? Color.keptAccentTint : Color.keptBackgroundSecondary))
+            .fill(isSelected ? Color.keptAccentTint : Color.keptBackgroundSecondary)
+            .padding(.horizontal, compactCards ? 4 : 0))
         .listRowSeparator(todayLayout == "cards" ? .hidden : .automatic)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             if canSwipeUndo(item, state: state) {
@@ -454,13 +487,14 @@ struct TodayView: View {
     }
 
     private func cardContent<V: View>(_ header: V, item: TodayRow) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header.padding(.trailing, 44)
+        VStack(alignment: .leading, spacing: compactCards ? 10 : 14) {
+            header.padding(.trailing, showsGrips ? 44 : 0)
             if todayLayout == "cards" {
-                HabitHistoryCardGrid(habit: item.habit, completions: item.completions)
+                HabitHistoryCardGrid(habit: item.habit, completions: item.completions, compact: compactCards)
             }
         }
-        .padding(.vertical, todayLayout == "cards" ? 8 : 0)
+        .padding(.horizontal, compactCards ? 8 : 0)
+        .padding(.vertical, compactCards ? 1 : (todayLayout == "cards" ? 8 : 0))
         .contentShape(Rectangle())
         .contextMenu {
             Button("Delete", systemImage: "trash", role: .destructive) { moveToRecentlyDeleted(item.id) }

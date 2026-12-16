@@ -62,7 +62,8 @@ final class HabitThemePickerTests: KeptUITestCase {
         var toggle = app.switches["appearance.progressiveShading"].firstMatch
         scrollTo(toggle, in: app)
         XCTAssertEqual(toggle.value as? String, "0")
-        toggle.tap()
+        let control = toggle.switches.firstMatch
+        (control.exists ? control : toggle).tap()
         XCTAssertEqual(toggle.value as? String, "1")
         capture(app, "progressive-shading")
         app.terminate()

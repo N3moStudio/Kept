@@ -1,14 +1,15 @@
 name: Simulator regression
 on:
   push:
-    branches: [kept/build-24]
+    branches: [kept/build-25]
     paths-ignore: ['site/**', 'docs/**', 'README.md', 'CONTRIBUTING.md']
   workflow_dispatch:
 
 permissions:
   contents: read
 concurrency:
-  group: simulator-regression-${{ github.ref }}
+  # Keep the same concurrency group as the superseded build 24 run.
+  group: simulator-regression-refs/heads/kept/build-24
   cancel-in-progress: true
 
 jobs:
@@ -31,6 +32,39 @@ jobs:
           for name, tests in plan['shards'].items():
               print(f'{name}: {len(tests)} tests')
           PY
+
+  device:
+    name: Verify and encrypt the personal iOS package
+    needs: preflight
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - name: Build unsigned IPA and verify device binaries
+        run: bash Scripts/package-personal.sh
+      - name: Encrypt for the owner's local key
+        shell: bash
+        run: |
+          set -euo pipefail
+          ipa=(.build-personal-*/Kept-1.0.15-build-25.ipa)
+          test "${#ipa[@]}" = 1
+          test -s "${ipa[0]}"
+          node Scripts/seal-device-build.cjs "${ipa[0]}" "$RUNNER_TEMP/Kept-25.bin"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kept-25-encrypted
+          path: ${{ runner.temp }}/Kept-25.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   simulator-products:
     needs: preflight
@@ -94,6 +128,41 @@ jobs:
           set -euo pipefail
           tar -xzf "$RUNNER_TEMP/simulator-products/simulator-products.tar.gz" -C "$RUNNER_TEMP/simulator-products"
           python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+      - name: Export original screenshot attachments
+        if: always() && matrix.name == 'appearance-dark'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          if [ -d evidence/Tests.xcresult ]; then
+            xcrun xcresulttool export attachments --path evidence/Tests.xcresult --output-path captures
+            python3 - <<'PY'
+          import json, pathlib, shutil
+          root = pathlib.Path('captures')
+          dest = pathlib.Path('preview')
+          dest.mkdir()
+          for item in json.loads((root/'manifest.json').read_text()):
+              for a in item.get('attachments', []):
+                  name = a.get("suggestedHumanReadableName", "")
+                  for screen in ("dark-cards-settings", "dark-cards-today", "01-habit-cards", "02-time-since", "03-tracker-detail"):
+                      if screen in name:
+                          p = root / a["exportedFileName"]
+                          if p.is_file() and p.resolve().parent == root.resolve():
+                              print(screen, p.name)
+                              shutil.copyfile(p, dest/(screen+p.suffix))
+          PY
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.name == 'appearance-dark'
+        with:
+          name: Kept-25-preview
+          path: |
+            ${{ runner.temp }}/preview/
+            ${{ runner.temp }}/captures/manifest.json
+            ${{ runner.temp }}/evidence/*.json
+            ${{ runner.temp }}/evidence/*.log
+            ${{ runner.temp }}/plan/*.log
+            ${{ runner.temp }}/evidence/*.txt
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -131,6 +200,7 @@ jobs:
           python3 Scripts/verify-upgrade.py "$RUNNER_TEMP" "$udid" "$RUNNER_TEMP"/simulator-products/Products/*-iphonesimulator/Kept.app
 
   overview-profile:
+    needs: preflight
     name: Profile Overview on three years of data
     runs-on: macos-26-intel
     timeout-minutes: 80
@@ -159,6 +229,7 @@ jobs:
             ${{ runner.temp }}/overview-profile/*.log
 
   csv-profile:
+    needs: preflight
     name: Compare Swift and Rust CSV import previews
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -206,39 +277,6 @@ jobs:
           name: release-test-evidence-${{ matrix.name }}
           path: ${{ runner.temp }}/evidence
           retention-days: 2
-
-  device:
-    name: Verify and encrypt the personal iOS package
-    needs: preflight
-    runs-on: macos-26-intel
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Select Xcode
-        run: |
-          if [ -d /Applications/Xcode_26.6.app ]; then
-            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
-          fi
-          xcodebuild -version
-      - name: Build unsigned IPA and verify device binaries
-        run: bash Scripts/package-personal.sh
-      - name: Encrypt for the owner's local key
-        shell: bash
-        run: |
-          set -euo pipefail
-          ipa=(.build-personal-*/Kept-1.0.15-build-24.ipa)
-          test "${#ipa[@]}" = 1
-          test -s "${ipa[0]}"
-          node Scripts/seal-device-build.cjs "${ipa[0]}" "$RUNNER_TEMP/Kept-24.bin"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Kept-24-encrypted
-          path: ${{ runner.temp }}/Kept-24.bin
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
 
   results:
     name: Test and build summary

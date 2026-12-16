@@ -8,6 +8,7 @@ struct HabitHistoryCardGrid: View {
     @AppStorage("personal.progressiveShading") private var progressiveShading = false
     let habit: Habit
     let completions: [Completion]
+    var compact = false
     @Environment(\.calendar) private var calendar
     @Environment(\.today) private var today
     @Environment(\.habitTheme) private var theme
@@ -65,8 +66,10 @@ struct HabitHistoryCardGrid: View {
             }
             }
             .dynamicTypeSize(.medium)
-        Text(habit.type == .negative ? "Darker = slip recorded" : "Darker = more activity recorded")
-            .font(.caption2).foregroundStyle(Color.keptForegroundSecondary)
+            if !compact {
+                Text(habit.type == .negative ? "Darker = slip recorded" : "Darker = more activity recorded")
+                    .font(.caption2).foregroundStyle(Color.keptForegroundSecondary)
+            }
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
@@ -79,6 +82,10 @@ struct HabitHistoryCardGrid: View {
     private func monthLabel(_ week: Int, days: [HabitHistoryDay]) -> String {
         let date = days[week * 7].date
         guard week < days.count / 7 - 2 else { return "" }
+        // Avoid two adjacent labels when the grid starts near the end of a month.
+        if week == 0 && calendar.component(.month, from: days[14].date) != calendar.component(.month, from: date) {
+            return ""
+        }
         if week == 0 || calendar.component(.month, from: days[(week - 1) * 7].date) != calendar.component(.month, from: date) {
             return date.formatted(.dateTime.month(.abbreviated))
         }

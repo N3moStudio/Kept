@@ -8,9 +8,18 @@ final class SettingsPresentationUITests: KeptUITestCase {
         let selector = elements(withIdentifierPrefix: "vacation.select.", in: app).firstMatch
         XCTAssertTrue(selector.waitForExistence(timeout: 10))
         let id = String(selector.identifier.dropFirst("vacation.select.".count))
-        selector.tap()
+        // SwiftUI identifies the entire labeled row as a switch. Tap its actual thumb.
+        let control = selector.switches.firstMatch
+        if control.exists {
+            control.tap()
+        } else {
+            selector.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        }
         let pause = app.buttons["vacation.pause"]
         scrollTo(pause, in: app)
+        scrollClearOfTabBar(pause, in: app)
+        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: pause)
+        wait(for: [enabled], timeout: 10)
         XCTAssertTrue(pause.isEnabled)
         pause.tap()
         app.swipeDown()
