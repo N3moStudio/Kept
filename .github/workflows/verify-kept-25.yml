@@ -1,0 +1,78 @@
+name: Kept 25 simulator verification
+on:
+  push:
+    branches: [qa/kept-25-verification]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    name: Compare v7 with v9 and restart
+    runs-on: macos-26-intel
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49914635060
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Seed the published build and verify the current build
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/simulator-products"
+          tar -xzf simulator-products.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          udid=$(python3 -c 'import runpy,pathlib,os; print(runpy.run_path("Scripts/simulator-regression.py")["simulator_destination"]("iPhone", pathlib.Path(os.environ["RUNNER_TEMP"])))' | tail -1)
+          xcrun simctl bootstatus "$udid" -b
+          python3 Scripts/verify-upgrade.py "$RUNNER_TEMP" "$udid" "$RUNNER_TEMP"/simulator-products/Products/*-iphonesimulator/Kept.app
+
+
+  additional:
+    name: Recheck ${{ matrix.name }} on build 25
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [ipad]
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49914635060
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Run all planned tests for the selected simulator
+        env:
+          SHARD: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/simulator-products"
+          tar -xzf simulator-products.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-${{ matrix.name }}-25
+          path: ${{ runner.temp }}/evidence
+          retention-days: 3

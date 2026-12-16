@@ -8,6 +8,7 @@ import json
 import plistlib
 import re
 import sqlite3
+import secrets
 import subprocess
 import sys
 import time
@@ -78,10 +79,28 @@ def main():
     sim("install", str(old_app))
     launch("-uiTestResetState", "-uiTestSeedProduction", "-uiTestSeedTimeSince",
            "-uiTestSeedRecentlyDeleted", "-uiTestHabitTheme", "autumn")
-    old_data = location()
-    group_path = Path(sim("get_app_container", BUNDLE, "group."+BUNDLE)).resolve()
-    assert group_path.is_dir()
-    directory = group_path / "Library/Application Support"
+    # An update can assign new absolute URLs to retained containers. Prove
+    # both original stores survived with markers unique to this simulator run.
+    def roots():
+        app = location()
+        group = Path(sim("get_app_container", BUNDLE, "group."+BUNDLE)).resolve()
+        assert app.is_dir() and group.is_dir() and app != group
+        return app / "Library/Application Support", group / "Library/Application Support"
+
+    app_support, directory = roots()
+    markers = (secrets.token_bytes(32), secrets.token_bytes(32))
+    marker = "kept-upgrade-proof"
+    for path, token in zip((app_support, directory), markers):
+        path.mkdir(exist_ok=True, parents=True)
+        with (path / marker).open("xb") as fp:
+            fp.write(token)
+
+    def retained_store():
+        app_path, group_path = roots()
+        for path, token in zip((app_path, group_path), markers):
+            assert (path / marker).read_bytes() == token, "Container contents have changed"
+        return group_path / "KeptUITest.sqlite"
+
     source = directory / f"{project.stem}UITest.sqlite"
     previous = digest(source)
     # Only the UI-test filename changed. Copy a consistent SQLite snapshot
@@ -92,11 +111,10 @@ def main():
             with sqlite3.connect(target) as dst:
                 src.backup(dst)
     sim("install", str(CANDIDATE))
-    assert location() == old_data, "Simulator changed the app container"
-    assert Path(sim("get_app_container", BUNDLE, "group."+BUNDLE)).resolve() == group_path
+    assert digest(retained_store()) == previous, "Store changed before first launch"
     for stage in ('upgrade', 'restart'):
         launch()
-        updated = digest(directory/"KeptUITest.sqlite", require_v9=True)
+        updated = digest(retained_store(), require_v9=True)
         print(json.dumps({"stage":stage, "records":updated}))
         assert previous == updated, f"Record mismatch on {stage}"
     print("Verified simulator containers and v7-to-v9 synthetic store. No device signature claim.")
