@@ -1,0 +1,106 @@
+"""Install over the published simulator build and compare a real, isolated v7 store.
+
+This uses only the debug UI-test containers on a fresh GitHub-hosted simulator.
+Never run it against a user's device. It does not validate device provisioning.
+"""
+import hashlib
+import json
+import plistlib
+import re
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+OLD = "704ed1dec3e684b6dc2b3a4eaff0f0e103d9e9cf"
+WORK = Path(sys.argv[1])
+UDID = sys.argv[2]
+CANDIDATE = Path(sys.argv[3])
+BUNDLE = plistlib.loads((CANDIDATE / "Info.plist").read_bytes())["CFBundleIdentifier"]
+
+
+def run(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def sim(action, *args):
+    return run("xcrun", "simctl", action, UDID, *args)
+
+
+def location():
+    data = Path(sim("get_app_container", BUNDLE, "data")).resolve()
+    return data
+
+
+def launch(*args):
+    pid = sim("launch", BUNDLE, "-uiTestRun", "-uiTestDevMode", "0",
+              "-uiTestDevModeConfirmed", "1", *args).rsplit(": ", 1)[-1]
+    if not pid.isdigit():
+        raise RuntimeError("No simulator app PID")
+    time.sleep(10)
+    sim("terminate", BUNDLE)
+
+
+def digest(file, require_v9=False):
+    if not file.is_file():
+        raise RuntimeError("Missing synthetic database")
+    result = {}
+    with sqlite3.connect(file.as_uri() + "?mode=ro", uri=True) as db:
+        tables = [name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
+                  if re.fullmatch(r"Z[A-Z0-9]+RECORD", name)]
+        for table in sorted(tables):
+            fields = [row[1] for row in db.execute(f'PRAGMA table_info("{table}")')]
+            if table == 'ZHABITRECORD' and require_v9:
+                assert {'ZTIMERSESSIONDATA','ZOPTIONSDATA'}.issubset(fields), 'Store did not migrate to v9'
+            columns = [k for k in fields if k not in ('Z_PK','Z_ENT','Z_OPT','ZTIMERSESSIONDATA','ZOPTIONSDATA')]
+            assert columns and all(re.fullmatch(r'[A-Z0-9_]+', c) for c in columns)
+            rows = db.execute(f'SELECT {",".join(sorted(columns))} FROM "{table}"').fetchall()
+            result[table] = dict(count=len(rows), hash=hashlib.sha256(
+                repr(sorted(map(repr, rows))).encode()).hexdigest())
+    for key in ('ZHABITRECORD','ZCOMPLETIONRECORD','ZTIMESINCERECORD',
+                'ZTIMESINCERESETRECORD','ZRECENTLYDELETEDRECORD'):
+        assert result[key]['count'] > 0, f'Missing seed for {key}'
+    return result
+
+
+def main():
+    assert __debug__
+    checkout = WORK / "published"
+    run("git", "worktree", "add", "--detach", str(checkout), OLD)
+    project, = checkout.glob("*.xcodeproj")
+    build = WORK / 'old-derived'
+    subprocess.run(["xcodebuild","-quiet","build","-project",str(project),"-scheme",project.stem,
+                    "-configuration","Debug","-destination",f"platform=iOS Simulator,id={UDID}",
+                    "-derivedDataPath",str(build)], check=True, cwd=checkout)
+    old_app = build / f"Build/Products/Debug-iphonesimulator/{project.stem}.app"
+    assert plistlib.loads((old_app/'Info.plist').read_bytes())['CFBundleIdentifier'] == BUNDLE
+    sim("install", str(old_app))
+    launch("-uiTestResetState", "-uiTestSeedProduction", "-uiTestSeedTimeSince",
+           "-uiTestSeedRecentlyDeleted", "-uiTestHabitTheme", "autumn")
+    old_data = location()
+    group_path = Path(sim("get_app_container", BUNDLE, "group."+BUNDLE)).resolve()
+    assert group_path.is_dir()
+    directory = group_path / "Library/Application Support"
+    source = directory / f"{project.stem}UITest.sqlite"
+    previous = digest(source)
+    # Only the UI-test filename changed. Copy a consistent SQLite snapshot
+    # into the renamed test namespace, leaving the source DB intact.
+    with sqlite3.connect(source) as src:
+        for target in (WORK/"before.sqlite", directory/"KeptUITest.sqlite"):
+            assert not target.exists()
+            with sqlite3.connect(target) as dst:
+                src.backup(dst)
+    sim("install", str(CANDIDATE))
+    assert location() == old_data, "Simulator changed the app container"
+    assert Path(sim("get_app_container", BUNDLE, "group."+BUNDLE)).resolve() == group_path
+    for stage in ('upgrade', 'restart'):
+        launch()
+        updated = digest(directory/"KeptUITest.sqlite", require_v9=True)
+        print(json.dumps({"stage":stage, "records":updated}))
+        assert previous == updated, f"Record mismatch on {stage}"
+    print("Verified simulator containers and v7-to-v9 synthetic store. No device signature claim.")
+
+
+if __name__ == "__main__":
+    main()

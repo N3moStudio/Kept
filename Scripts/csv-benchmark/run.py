@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and run the Tendelm external CSV benchmark on macOS."""
+"""Build and run the Kept external CSV benchmark on macOS."""
 
 import argparse
 import os
@@ -11,7 +11,7 @@ import tempfile
 
 
 HERE = Path(__file__).resolve().parent
-CORE = Path("Packages/TendelmCore/Sources/TendelmCore")
+CORE = Path("Packages/KeptCore/Sources/KeptCore")
 PRODUCTION_FILES = [
     "Backup/CSV/CSVReader.swift",
     "Backup/CSV/CSVWriter.swift",
@@ -23,7 +23,14 @@ PRODUCTION_FILES = [
     "Models/Habit.swift",
     "Models/HabitIcon.swift",
     "Models/HabitType.swift",
-    "Models/Persistence/TendelmSchemaV5.swift",
+    "Models/HabitTimerSession.swift",
+    "Models/Persistence/KeptSchemaV5.swift",
+    "Models/Persistence/KeptSchemaV6.swift",
+    "Models/Persistence/KeptSchemaV7.swift",
+    "Models/Persistence/KeptSchemaV8.swift",
+    "Models/Persistence/KeptSchemaV9.swift",
+    "Models/HabitOptions.swift",
+    "Services/DayBoundary.swift",
     "Models/TimeSinceTracker.swift",
     "Models/Weekday.swift",
 ]
@@ -85,7 +92,7 @@ def main():
                 ["xcrun", "swiftc", "--version"], [rustc, "--version"]):
         subprocess.run(cmd, check=True)
 
-    with tempfile.TemporaryDirectory(prefix="tendelm-csv-benchmark-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="kept-csv-benchmark-") as temporary:
         build = Path(temporary)
         files = prepare(repo / CORE, build)
         archive = build / "librust_csv.a"
@@ -106,7 +113,7 @@ def main():
         subprocess.run(
             ["xcrun", "swiftc", "-swift-version", "6", "-O", "-whole-module-optimization",
              "-parse-as-library", "-target", f"{arch}-apple-macos15.0",
-             "-module-name", "TendelmCSVBenchmark", "-import-objc-header", str(HERE / "benchmark_csv.h"),
+             "-module-name", "KeptCSVBenchmark", "-import-objc-header", str(HERE / "benchmark_csv.h"),
              *map(str, files), str(HERE / "Benchmark.swift"), str(archive), *native_link_args,
              "-o", str(binary)],
             check=True,

@@ -2,7 +2,7 @@ import Dispatch
 import Foundation
 import XCTest
 
-final class OverviewNativePerformanceTests: TendelmUITestCase {
+final class OverviewNativePerformanceTests: KeptUITestCase {
     @MainActor
     func testProfileOverview() throws {
         let firstHabit = UUID(uuidString: "F70A56A4-5F08-4C13-8D75-695E87660663")!
@@ -54,7 +54,7 @@ final class OverviewNativePerformanceTests: TendelmUITestCase {
         attachment.name = "overview-native-performance.json"
         attachment.lifetime = .keepAlways
         add(attachment)
-        print("TENDELM_OVERVIEW_NATIVE \(String(decoding: data, as: UTF8.self))")
+        print("KEPT_OVERVIEW_NATIVE \(String(decoding: data, as: UTF8.self))")
     }
 
     private func milliseconds(since start: UInt64) -> Double {

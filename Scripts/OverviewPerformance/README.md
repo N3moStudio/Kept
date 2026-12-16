@@ -5,7 +5,7 @@ Boot an iPhone Simulator with the Xcode version used for simulator regression. F
 ```sh
 python3 Scripts/profile-overview.py \
   --device YOUR_SIMULATOR_UDID \
-  --output /tmp/tendelm-overview-profile
+  --output /tmp/kept-overview-profile
 ```
 
 The script compares `v1.0.14` with `HEAD`. Use `--baseline-ref` or `--candidate-ref` to select other commits. The candidate uses the Overview row preparation introduced in 1.0.15. Use `--only data` or `--only ui` to run one set of measurements.

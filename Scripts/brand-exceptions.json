@@ -1,0 +1,238 @@
+{
+ "Kept.xcodeproj/project.pbxproj": [
+  4,
+  "c3a8e81b1441eeda1678745cfa587577b7732a65ea9cde609b7f3a73d127aa92"
+ ],
+ "Kept/App/KeptApp.swift": [
+  1,
+  "8d1114a7f3004fe87aa92a832080f17bd229f896c7a895e5a86734ea47a928e6"
+ ],
+ "Kept/Info.plist": [
+  1,
+  "8c4fbee77abff2fa8762363c2a2f62f3e67dd3151ce76004961b60e29e7d5fb7"
+ ],
+ "Kept/Kept.entitlements": [
+  1,
+  "5d9f79dfb7ce58d463e7b2796d80dc833ad316b95753091cd0661ebca5320f0f"
+ ],
+ "Kept/Managers/NotificationManager.swift": [
+  4,
+  "22e3f7edda1f91ac2114641bf3395de343f3c422e74dc199fed102c9ba259b43"
+ ],
+ "Kept/Resources/Localizable.xcstrings": [
+  1,
+  "308152946ca9414634f890f207cc78e6fad0c5891a00b3327e65f0ec9480a504"
+ ],
+ "Kept/Resources/OpenSourceNotices.txt": [
+  3,
+  "7ef3e7003bea58a29c151c380f26b9d74ad3630ee9eb70635372130d262ce5fc"
+ ],
+ "Kept/Services/AppDataReset.swift": [
+  3,
+  "7b60fac74806cc7c3b6503dbff50d458b681096f45e7209ba7d7df6ec7dcfc6e"
+ ],
+ "Kept/Services/AppearanceAnnouncementService.swift": [
+  1,
+  "9815ffa20c9a758c2b7a5328695a052572b6557be6883bba5a5b17ebf05dd3f6"
+ ],
+ "Kept/Services/ReviewPromptService.swift": [
+  4,
+  "1243aa95c3f19be4e83c22ed1f6c76fe6fa48f57c026bdaaef81d9c6c74c8746"
+ ],
+ "Kept/Services/TipNudgeService.swift": [
+  3,
+  "a072f46b920a6492f3893484250a4b8576fa87399f5dff809bd0a85693bcf57c"
+ ],
+ "Kept/Support/UITestSupport.swift": [
+  2,
+  "94d5058a769424b96c64bd01c9f52490af481a241191b8bf13bb70f828d63c7b"
+ ],
+ "Kept/Views/ContentView.swift": [
+  1,
+  "b8f90d027a680260cd6292dafbf201e6c3c0651c3cebc2f22737250ab88640e4"
+ ],
+ "Kept/Views/Settings/SupportSection.swift": [
+  1,
+  "36ee9ab049773558f31fa5d2764d357b0d3ab22b3205bd3c9ada254c13a77979"
+ ],
+ "KeptTests/AppDataResetTests.swift": [
+  3,
+  "0031287371bca15009999772a993c4b67bdc4090ea0797afd052505e1880c8a0"
+ ],
+ "KeptTests/DefaultNotificationSchedulerTests.swift": [
+  2,
+  "fc704bc77083d5009f121aeb8ebd529b58e627fb5c78a29db6f2cf3a9423b5c6"
+ ],
+ "KeptTests/DevModeControllerTests.swift": [
+  1,
+  "a60c35796cd0877a8efb8f3bc84bc42a60482f6581a77350a3863845dcc2b3c8"
+ ],
+ "KeptTests/HabitColorTests.swift": [
+  1,
+  "450e38aeaffb23bba6564a511d52b7986ec05a9052f17bbcca012181faa4439f"
+ ],
+ "KeptTests/NotificationManagerTests.swift": [
+  1,
+  "ed7c2b1a6c56a225a65ee03fe9f67889da882a5d5250363fde9e369d4f653bb9"
+ ],
+ "KeptTests/ReviewPromptServiceTests.swift": [
+  20,
+  "0e0b2af0aa9fbe226ff6c875de333d05b2c0ae7ce18dac6fefe6100ac94f5f10"
+ ],
+ "KeptTests/SharedStoreTests.swift": [
+  6,
+  "0c4403a7ff58eedf7a6e5c8e2273e4d22350152305d5015a290b3091293d8896"
+ ],
+ "KeptTests/SupporterPackTests.swift": [
+  1,
+  "82cb5b3bf7a9d679d946b6deb3425420c3f8f49e424c64e4b94d1fb3e8bc16e5"
+ ],
+ "KeptTests/TipProductTests.swift": [
+  7,
+  "03a3841ed6c80f922fda4c7ac01b3c7652930b65658cafacfbfb95c35ea36f2a"
+ ],
+ "KeptUITests/AppIconPickerTests.swift": [
+  1,
+  "dfc28207b878169307121b5f4b6c497b7a0516881171b963f81e0544affd089e"
+ ],
+ "KeptUITests/HabitThemePickerTests.swift": [
+  2,
+  "49dc63b956444cdcb52808189ea340f77ab1af42c12efa334c980e0b49624c57"
+ ],
+ "KeptUITests/KeptUITestCase.swift": [
+  1,
+  "ea6aca218e33f79978b18cc59bf28bc15ebe8784e8d5dd0305ca7877bbca2957"
+ ],
+ "KeptUITests/SettingsPresentationUITests.swift": [
+  1,
+  "a57d92dfba62e892ba894a5e62f78c0adb76d54b5bfd8667b3d3b6eb51cb1e1c"
+ ],
+ "KeptWidgets/LockCircularWidget.swift": [
+  1,
+  "7ef463912d8a6fe5e2e9b4af7e25b3bbb174adbf7e4ebc71a7a9d6c1703975ea"
+ ],
+ "KeptWidgets/LockDayProgressWidget.swift": [
+  1,
+  "82ccdd7d0ea5fb1d187fc62e9709d11dcab58ec24642ba916fa7ab27f4c3a0cc"
+ ],
+ "KeptWidgets/LockInlineWidget.swift": [
+  1,
+  "8b82cbdf213732990bc6b2e098f84ed1928c6e4314d43ac77d84902a9a084837"
+ ],
+ "KeptWidgets/LockRectangularWidget.swift": [
+  1,
+  "51ab56d15c908d800e55680b134c5eeb186f0cc4a2f80bbc53983cac44b4e2d5"
+ ],
+ "KeptWidgets/TodayGridSmallWidget.swift": [
+  1,
+  "7ab0e82e17450507799c63b9a7a694fb175392766ff0ff804baa4fdea9965ffa"
+ ],
+ "KeptWidgets/TodayProgressMediumWidget.swift": [
+  1,
+  "e16547849fe9cae815c0eb4196ce1ba1910cc6c1130e1e5566cd84d6882284d0"
+ ],
+ "KeptWidgets/WeeklyGridLargeWidget.swift": [
+  1,
+  "8fa374c891c5fce017efeccc90bf4689cce1ef7a83fc916d78914e4022ac5ec2"
+ ],
+ "KeptWidgetsExtension.entitlements": [
+  1,
+  "5d9f79dfb7ce58d463e7b2796d80dc833ad316b95753091cd0661ebca5320f0f"
+ ],
+ "LICENSE": [
+  2,
+  "571f275acc19a666ff5c37023ea514c109cc8e39c3151dfe42fc9af53a2a8fa1"
+ ],
+ "LICENSES/Kado-MIT.txt": [
+  1,
+  "709fb3c2c1b85ca2c0c021780a9230c928736f549d3ab6cd755af0a9f34d7ee1"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/AppIconDefaults.swift": [
+  1,
+  "9bb9d0b31352b9355ce876ecfd54be311dfd81344843fd03083140772f313917"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Backup/ExternalHabitCSV.swift": [
+  1,
+  "4ae33120b61f52418baec4c6ef5ad7bceb9d462a85ac5f4ed15967ad182feb24"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/CloudContainerID.swift": [
+  1,
+  "30fc09bd9c319455ddd8e3a5ca3a0f4897387bf156d1facfecb8a319b1ad94b2"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/DayStartDefaults.swift": [
+  1,
+  "aa5ce24da5b4c71106238a24e0ed5d269cd650db636e5fb5d04fecee26b9313d"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Design/AppIcon.swift": [
+  1,
+  "148d699d9a5aae74c45fb1df90c8c68972f1e851fdc9a806277e60050c5adf0e"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Design/HabitTheme.swift": [
+  1,
+  "148d699d9a5aae74c45fb1df90c8c68972f1e851fdc9a806277e60050c5adf0e"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/DevModeDefaults.swift": [
+  2,
+  "ca19e1ebd33c3a4dccfcc4fecf64606843f00862482fc6f91e0313939cde2783"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/HabitThemeDefaults.swift": [
+  1,
+  "525a11576ca35c636d9ae1156eef1720f3d8aadaee42689a4415504f65ac419d"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Monetization/SupporterDefaults.swift": [
+  1,
+  "d613e58dcdf737a5d297a3f6f229ace3f50634ccb14f0902cce1d75089f978d2"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Monetization/SupporterPack.swift": [
+  1,
+  "ea148d7be1ba6f704b6b4d397a15cd12f167f83152695b83abfde9495befed92"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Monetization/TipProduct.swift": [
+  3,
+  "195b3a9c5b2fdb5b1ffaccbfad1b22441fe9fc4bcfd9193edcee79f5bb15e2b6"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Services/Notifications/DefaultNotificationScheduler.swift": [
+  2,
+  "bb8c1fdf5f08220f44a6acace267c3b058bcc5470f9dd883acb309765a076fe2"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/SharedStore.swift": [
+  4,
+  "7f3cb482b62190c251047f9f74679f590a03fc2e2b48f6ffce02999286feda06"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/WeekStartDefaults.swift": [
+  1,
+  "a33c12386de067f76744434142f29ec9f90d0d191c3a7a9229c7ee8f1022e0e6"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Widgets/PickedSnapshotProvider.swift": [
+  2,
+  "6eec1c6a6cbc561fcc165aa8a59038f3ed1375575ed0ddb9a1193701fd27fa5a"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Widgets/SelectedSnapshotProvider.swift": [
+  1,
+  "c51a951ce2ec77b5bc9931071b724a68825b03666ab3e6f4b432c774dfbc1c2d"
+ ],
+ "Packages/KeptCore/Sources/KeptCore/Widgets/WidgetSnapshot.swift": [
+  1,
+  "50207fa20a992fb45ec542c154d0a83cba88f93d5befadc88e11a18101190b27"
+ ],
+ "README.md": [
+  1,
+  "8956895de53ec0aeb832ce5365fd320f0288501fbec43579d60bc3150289eb46"
+ ],
+ "Scripts/check-brand.py": [
+  1,
+  "2c029c0b2e600b5d86995f56dc48e1cabb85eca471bf8d22a5f8ec92a741dbc9"
+ ],
+ "Scripts/simulator-regression.py": [
+  2,
+  "f81acb59e9168b9071af4bea90dbade6b0796c428e784f7d950e9aaf9424d9ed"
+ ],
+ "Scripts/verify-personal-ipa.py": [
+  2,
+  "8aafd9e92853a6aa0dd994e0ba5486839cf173a8f570730eaaaeedd95f7236c0"
+ ],
+ "Tips.storekit": [
+  4,
+  "2bd3319c3c599f7b118b596bfc88c396f0d7bb1bdf28b872840b47d6d028ea13"
+ ]
+}

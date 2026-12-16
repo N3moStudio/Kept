@@ -10,10 +10,10 @@ import subprocess
 import sys
 
 
-UI_TARGET = "TendelmUITests"
-# Build 17 recorded 864 tests. The native Files handoff adds three regressions.
-# The expected Observation failure counts toward the recorded total.
-MINIMUM_UNIT_TESTS = 867
+UI_TARGET = "KeptUITests"
+# Build 21 recorded 887 cases, including the documented Observation issue.
+# Count at least the two new methods even if a runner groups the range arguments.
+MINIMUM_UNIT_TESTS = 889
 EXCLUDED = {"ScreenshotTests", "HomeScreenWidgetTests"}
 PHONE_CLASSES = {
     "appearance-light": {
@@ -56,7 +56,7 @@ def run(*command, timeout, log=None):
             print(line)
 
 
-def simulator_destination(family, evidence):
+def simulator_destination(family, evidence, profile="standard"):
     # Each hosted job owns its VM. Reuse an installed device so that XCTest
     # does not spend its first app launch initializing a freshly created OS.
     command = ("xcrun", "simctl", "list", "devices", "available", "-j")
@@ -70,15 +70,27 @@ def simulator_destination(family, evidence):
     ios = sorted(
         (runtime for runtime in runtimes if ".iOS-" in runtime),
         key=lambda runtime: tuple(map(int, re.findall(r"\d+", runtime))),
-        reverse=True,
+        reverse=profile != "compact",
     )
     for runtime in ios:
-        candidates = [device for device in runtimes[runtime] if device["name"].startswith(family)]
+        if int(runtime.split(".iOS-")[1].split("-")[0]) < 18:
+            continue
+        candidates = [device for device in runtimes[runtime] if device["name"].startswith(family)
+                      and device.get("isAvailable", True)]
         if candidates:
             preferred = "iPhone 17 Pro" if family == "iPhone" else "iPad Air"
-            device = next((item for item in candidates if item["name"] == preferred), None)
-            if device is None:
-                device = next((item for item in candidates if item["name"].startswith(preferred)), candidates[0])
+            if profile == "compact":
+                choices = ("iPhone SE", "mini", "16e", "17e", "iPhone 16", "iPhone 15", "iPhone 17")
+            elif profile == "large":
+                choices = ("Pro Max", "Plus", "Air")
+            else:
+                choices = (preferred,)
+            device = next((item for name in choices for item in candidates
+                           if name in item["name"] and (profile != "compact"
+                           or not any(s in item["name"] for s in ("Max", "Plus", "Air")))), candidates[0])
+            if profile == "standard":
+                device = next((item for item in candidates if item["name"] == preferred), device)
+            print(f"Selected {device['name']} on {runtime} for {profile}", flush=True)
             (evidence / "destination.json").write_text(json.dumps(
                 {"runtime": runtime, "name": device["name"], "udid": device["udid"]}, indent=2,
             ) + "\n")
@@ -88,9 +100,9 @@ def simulator_destination(family, evidence):
 
 def prepare_ui_simulator(root, evidence, udid, dark):
     run("xcrun", "simctl", "bootstatus", udid, "-b", timeout=600, log=evidence / "boot.log")
-    apps = list((root / "Products").glob("*-iphonesimulator/Tendelm.app"))
+    apps = list((root / "Products").glob("*-iphonesimulator/Kept.app"))
     if len(apps) != 1:
-        raise RuntimeError(f"Expected a single simulator Tendelm.app, found {apps}.")
+        raise RuntimeError(f"Expected a single simulator Kept.app, found {apps}.")
     if dark:
         run("xcrun", "simctl", "ui", udid, "appearance", "dark", timeout=120)
         appearance = run("xcrun", "simctl", "ui", udid, "appearance", timeout=120)
@@ -141,7 +153,7 @@ def shard_for(test_class, method):
 
 
 def discover_ui_tests(source):
-    # Xcode's synchronized TendelmUITests group includes the Swift files under this directory.
+    # Xcode's synchronized KeptUITests group includes the Swift files under this directory.
     # Plan from those declarations so preparing the matrix does not require a running simulator.
     suite_pattern = re.compile(r"^(?:(?:final|public|open|internal)[ \t]+)*(?:class|extension)[ \t]+(\w+)[^{\n]*\{", re.M)
     method_pattern = re.compile(r"^[ \t]*(?:(?:@MainActor|override|public|internal)[ \t]+)*func[ \t]+(test\w+)[ \t]*\(\s*\)", re.M)
@@ -190,8 +202,23 @@ def plan_from_identifiers(identifiers):
     old_ipad_paste = f"{UI_TARGET}/PasteImportTests/testHistoryPastePreviewCancelAndRepeatImport"
     if not settings or old_ipad_paste not in expected:
         raise RuntimeError("Could not resolve existing dark-mode or iPad checks from XCTest.")
-    shards["appearance-dark"] = settings
+    dark_cards = {test for test in expected if test.endswith(("/testDarkCardsPresetRestoresThePreviewAndPersists", "/testCapturePersonalScreens"))}
+    if len(dark_cards) != 2:
+        raise RuntimeError("Missing the Dark Cards or personal screenshot journey.")
+    shards["appearance-dark"] = settings | dark_cards
     shards["ipad"].update(settings | {old_ipad_paste} | shards.get("native-files", set()) | shards["review-report"] | shards["timers"])
+    # These extra UI runs record the actual available model and OS. Never
+    # infer that an iOS 18 runtime or a specific hardware size was installed.
+    shards["compact"] = settings | shards["timers"]
+    shards["large"] = settings | shards["review-report"]
+    for name, tests in excluded.items():
+        if name == "ScreenshotTests":
+            shards["screenshots-dark"] = {method for method in tests if "Dark" in method}
+            shards["screenshots-light"] = tests - shards["screenshots-dark"]
+        else:
+            shards["home-widgets"] = tests
+    if any(not tests for tests in shards.values()):
+        raise RuntimeError("An empty UI shard would run the entire test plan.")
     return {
         "shards": {name: sorted(tests) for name, tests in sorted(shards.items())},
         "excluded": {name: sorted(tests) for name, tests in sorted(excluded.items())},
@@ -204,18 +231,12 @@ def prepare(root, evidence):
     plan = plan_from_identifiers(identifiers)
     (evidence / "test-plan.json").write_text(json.dumps(plan, indent=2) + "\n")
     run(
-        "xcodebuild", "build-for-testing", "-project", "Tendelm.xcodeproj", "-scheme", "Tendelm",
+        "xcodebuild", "build-for-testing", "-project", "Kept.xcodeproj", "-scheme", "Kept",
         "-destination", "generic/platform=iOS Simulator", "-derivedDataPath", str(root),
         timeout=1200, log=evidence / "build.log",
     )
     root /= "Build"
     xctestrun(root)
-    (root / "test-plan.json").write_text(json.dumps(plan, indent=2) + "\n")
-    shots = plan["excluded"]["ScreenshotTests"]
-    plan["shards"]["screenshots-dark"] = [method for method in shots if "Dark" in method]
-    plan["shards"]["screenshots-light"] = [method for method in shots if "Dark" not in method]
-    plan["shards"]["home-widgets"] = plan["excluded"]["HomeScreenWidgetTests"]
-    (evidence / "test-plan.json").write_text(json.dumps(plan, indent=2) + "\n")
     (root / "test-plan.json").write_text(json.dumps(plan, indent=2) + "\n")
     phones = [{"name": name} for name in plan["shards"] if name != "ipad"]
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
@@ -257,18 +278,21 @@ def write_summary(evidence, result, lane, expected):
 
 def test(root, evidence, lane):
     if lane == "unit":
-        selected = ["TendelmTests"]
+        selected = ["KeptTests"]
         expected = None
     else:
         plan = json.loads((root / "test-plan.json").read_text())
         selected = plan["shards"][lane]
         expected = len(selected)
     (evidence / "selected-tests.txt").write_text("\n".join(selected) + "\n")
-    udid = simulator_destination("iPad" if lane == "ipad" else "iPhone", evidence)
+    profile = lane if lane in {"compact", "large"} else "standard"
+    udid = simulator_destination("iPad" if lane == "ipad" else "iPhone", evidence, profile)
     if lane != "unit":
-        prepare_ui_simulator(root, evidence, udid, dark=lane in {"appearance-dark", "screenshots-dark"})
-    # Files journeys also navigate the OS document browser and relaunch the app.
-    time_allowance = 600 if lane in {"native-files", "ipad", "home-widgets", "screenshots-dark", "screenshots-light"} else 300
+        prepare_ui_simulator(root, evidence, udid, dark=lane in {"appearance-dark", "screenshots-dark", "large"})
+    # Remote pickers, screenshots and cold relaunches can span several minutes on hosted devices.
+    longer_journeys = {"native-files", "ipad", "home-widgets", "screenshots-dark", "screenshots-light",
+                       "personal-editor", "review-report"}
+    time_allowance = 600 if lane in longer_journeys else 300
     result = evidence / "Tests.xcresult"
     failure = None
     try:

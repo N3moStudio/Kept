@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
-"""Compare native iPhone Simulator Overview performance on two Tendelm revisions."""
+"""Compare native iPhone Simulator Overview performance on two Kept revisions."""
 import argparse
 from contextlib import ExitStack
 import json
 from pathlib import Path
 import platform
 import re
-import shutil
 import statistics
 import subprocess
 import tempfile
 
 
 FIXTURES = Path(__file__).resolve().parent / "OverviewPerformance"
-HOST_TEST = "TendelmTests/OverviewDataPerformanceTests/testProfileOverviewData"
-UI_TEST = "TendelmUITests/OverviewNativePerformanceTests/testProfileOverview"
+HOST_TEST = "KeptTests/OverviewDataPerformanceTests/testProfileOverviewData"
+UI_TEST = "KeptUITests/OverviewNativePerformanceTests/testProfileOverview"
 ATTACHMENTS = {
     "data": "overview-data-performance.json",
     "native": "overview-native-performance.json",
 }
 MARKERS = {
-    "data": "TENDELM_OVERVIEW_DATA ",
-    "native": "TENDELM_OVERVIEW_NATIVE ",
+    "data": "KEPT_OVERVIEW_DATA ",
+    "native": "KEPT_OVERVIEW_NATIVE ",
 }
 
 
@@ -30,7 +29,10 @@ def run(*args, cwd=None):
 
 
 def install_fixture(checkout, only):
-    support = checkout / "Tendelm/Support/UITestSupport.swift"
+    # The published comparison tag predates the product/module rename.
+    project, = checkout.glob("*.xcodeproj")
+    product = project.stem
+    support = checkout / product / "Support/UITestSupport.swift"
     needle = "        if ProcessInfo.processInfo.arguments.contains(Argument.seedForScreenshots) {"
     source = support.read_text(encoding="utf-8")
     if source.count(needle) != 1:
@@ -40,14 +42,18 @@ def install_fixture(checkout, only):
             catch { fatalError("Overview profile seed failed: \\(error)") }
         } else if ProcessInfo.processInfo.arguments.contains(Argument.seedForScreenshots) {""")
     support.write_text(source, encoding="utf-8")
-    shutil.copyfile(FIXTURES / "OverviewPerformanceFixture.swift",
-                    checkout / "Tendelm/Support/OverviewPerformanceFixture.swift")
+    def copy_fixture(name, target):
+        text = (FIXTURES / name).read_text(encoding="utf-8")
+        text = text.replace("import Kept", "import " + product).replace(
+            ": KeptUITestCase", ": " + product + "UITestCase")
+        (checkout / target / name).write_text(text, encoding="utf-8")
+
+    copy_fixture("OverviewPerformanceFixture.swift", product + "/Support")
     if only != "ui":
-        shutil.copyfile(FIXTURES / "OverviewDataPerformanceTests.swift",
-                        checkout / "TendelmTests/OverviewDataPerformanceTests.swift")
+        copy_fixture("OverviewDataPerformanceTests.swift", product + "Tests")
     if only != "data":
-        shutil.copyfile(FIXTURES / "OverviewNativePerformanceTests.swift",
-                        checkout / "TendelmUITests/OverviewNativePerformanceTests.swift")
+        copy_fixture("OverviewNativePerformanceTests.swift", product + "UITests")
+    return product
 
 
 def load_measurements(output, label, result, expect):
@@ -77,11 +83,11 @@ def load_measurements(output, label, result, expect):
 
 
 def measure(checkout, output, device, label, only):
-    install_fixture(checkout, only)
-    settings = ("DEBUG TENDELM_PROFILE_CANDIDATE" if label == "candidate" else "DEBUG")
+    product = install_fixture(checkout, only)
+    settings = ("DEBUG KEPT_PROFILE_CANDIDATE" if label == "candidate" else "DEBUG")
     result = output / f"{label}.xcresult"
     command = [
-        "xcodebuild", "test", "-project", "Tendelm.xcodeproj", "-scheme", "Tendelm",
+        "xcodebuild", "test", "-project", product + ".xcodeproj", "-scheme", product,
         "-configuration", "Release", "-destination", f"platform=iOS Simulator,id={device}",
         "-parallel-testing-enabled", "NO", "-derivedDataPath", str(checkout / ".profile-products"),
         "-resultBundlePath", str(result), "ENABLE_TESTABILITY=YES",
@@ -90,10 +96,10 @@ def measure(checkout, output, device, label, only):
     tests = []
     expect = []
     if only != "ui":
-        tests.append(HOST_TEST)
+        tests.append(HOST_TEST.replace("KeptTests/", product + "Tests/"))
         expect.append("data")
     if only != "data":
-        tests.append(UI_TEST)
+        tests.append(UI_TEST.replace("KeptUITests/", product + "UITests/"))
         expect.append("native")
     command.extend(f"-only-testing:{test}" for test in tests)
     log = output / f"{label}.log"
@@ -131,7 +137,7 @@ def main():
     }
     output = args.output.resolve()
     output.mkdir(parents=True)
-    with tempfile.TemporaryDirectory(prefix="tendelm-overview-profile-") as directory, ExitStack() as stack:
+    with tempfile.TemporaryDirectory(prefix="kept-overview-profile-") as directory, ExitStack() as stack:
         measurements = {}
         for label, revision in versions.items():
             checkout = Path(directory) / label

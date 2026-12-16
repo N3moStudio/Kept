@@ -10,17 +10,17 @@
       "internalID" : "8D1CCF74-37DA-4E03-8A85-5401C0C9161D",
       "localizations" : [
         {
-          "description" : "A small tip to support Kadō.",
+          "description" : "A small tip to support Kept.",
           "displayName" : "Coffee",
           "locale" : "en_US"
         },
         {
-          "description" : "Un petit pourboire pour soutenir Kadō.",
+          "description" : "Un petit pourboire pour soutenir Kept.",
           "displayName" : "Café",
           "locale" : "fr_FR"
         }
       ],
-      "productID" : "dev.scastiel.kado.tip.small",
+      "productID" : "com.n3mostudio.tendelm.tip.small",
       "referenceName" : "Tip — Coffee",
       "type" : "Consumable"
     },
@@ -30,17 +30,17 @@
       "internalID" : "1FFA6E37-28AD-4EAC-984A-1FB1A9FCE36A",
       "localizations" : [
         {
-          "description" : "A generous tip to support Kadō.",
+          "description" : "A generous tip to support Kept.",
           "displayName" : "Croissant",
           "locale" : "en_US"
         },
         {
-          "description" : "Un généreux pourboire pour soutenir Kadō.",
+          "description" : "Un généreux pourboire pour soutenir Kept.",
           "displayName" : "Croissant",
           "locale" : "fr_FR"
         }
       ],
-      "productID" : "dev.scastiel.kado.tip.medium",
+      "productID" : "com.n3mostudio.tendelm.tip.medium",
       "referenceName" : "Tip — Croissant",
       "type" : "Consumable"
     },
@@ -50,17 +50,17 @@
       "internalID" : "2B8B58F5-32F6-4C3D-92C1-A4A614A469C7",
       "localizations" : [
         {
-          "description" : "A very generous tip to support Kadō.",
+          "description" : "A very generous tip to support Kept.",
           "displayName" : "Lunch",
           "locale" : "en_US"
         },
         {
-          "description" : "Un très généreux pourboire pour soutenir Kadō.",
+          "description" : "Un très généreux pourboire pour soutenir Kept.",
           "displayName" : "Déjeuner",
           "locale" : "fr_FR"
         }
       ],
-      "productID" : "dev.scastiel.kado.tip.large",
+      "productID" : "com.n3mostudio.tendelm.tip.large",
       "referenceName" : "Tip — Lunch",
       "type" : "Consumable"
     },
@@ -80,7 +80,7 @@
           "locale" : "fr_FR"
         }
       ],
-      "productID" : "dev.scastiel.kado.supporter",
+      "productID" : "com.n3mostudio.tendelm.supporter",
       "referenceName" : "Supporter pack",
       "type" : "NonConsumable"
     }

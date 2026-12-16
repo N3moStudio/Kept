@@ -1,7 +1,7 @@
 #if DEBUG
 import Foundation
 import SwiftData
-import TendelmCore
+import KeptCore
 
 /// Temporary simulator fixture. The profiling script adds it to both builds.
 @MainActor

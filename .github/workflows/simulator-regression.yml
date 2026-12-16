@@ -1,37 +1,10 @@
 name: Simulator regression
 on:
-  workflow_dispatch:
   push:
-    branches: [personal, "release/**"]
-    paths:
-      - 'Makefile'
-      - 'Tendelm/**'
-      - 'TendelmTests/**'
-      - 'TendelmUITests/**'
-      - 'TendelmWidgets/**'
-      - 'Tendelm.xcodeproj/**'
-      - 'Packages/**'
-      - 'Scripts/check-settings.sh'
-      - 'Scripts/package-personal.sh'
-      - 'Scripts/verify-personal-ipa.py'
-      - 'Scripts/simulator-regression.py'
-      - '.github/workflows/simulator-regression.yml'
-  pull_request:
-    branches: [personal]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'Makefile'
-      - 'Tendelm/**'
-      - 'TendelmTests/**'
-      - 'TendelmUITests/**'
-      - 'TendelmWidgets/**'
-      - 'Tendelm.xcodeproj/**'
-      - 'Packages/**'
-      - 'Scripts/check-settings.sh'
-      - 'Scripts/package-personal.sh'
-      - 'Scripts/verify-personal-ipa.py'
-      - 'Scripts/simulator-regression.py'
-      - '.github/workflows/simulator-regression.yml'
+    branches: [kept/build-24]
+    paths-ignore: ['site/**', 'docs/**', 'README.md', 'CONTRIBUTING.md']
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:
@@ -45,7 +18,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m py_compile Scripts/simulator-regression.py Scripts/verify-personal-ipa.py
+      - run: python3 Scripts/check-brand.py
+      - run: python3 -m py_compile Scripts/simulator-regression.py Scripts/verify-personal-ipa.py Scripts/verify-upgrade.py Scripts/profile-overview.py
       - run: bash -n Scripts/package-personal.sh
       - name: Check that every enabled UI test belongs to a journey
         run: |
@@ -53,7 +27,7 @@ jobs:
           import runpy
           from pathlib import Path
           driver = runpy.run_path('Scripts/simulator-regression.py')
-          plan = driver['plan_from_identifiers'](driver['discover_ui_tests'](Path('TendelmUITests')))
+          plan = driver['plan_from_identifiers'](driver['discover_ui_tests'](Path('KeptUITests')))
           for name, tests in plan['shards'].items():
               print(f'{name}: {len(tests)} tests')
           PY
@@ -67,7 +41,12 @@ jobs:
       phone_matrix: ${{ steps.prepare.outputs.phone_matrix }}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
       - name: Build and plan test shards
         id: prepare
         run: python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DerivedData" "$RUNNER_TEMP/preparation"
@@ -86,7 +65,7 @@ jobs:
             ${{ runner.temp }}/preparation/*.json
             ${{ runner.temp }}/preparation/*.log
             ${{ runner.temp }}/preparation/*.txt
-          retention-days: 7
+          retention-days: 2
 
   app-journeys:
     name: iPhone user journeys (${{ matrix.name }})
@@ -98,7 +77,12 @@ jobs:
     timeout-minutes: 82
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
       - uses: actions/download-artifact@v4
         with:
           name: simulator-test-products
@@ -115,10 +99,38 @@ jobs:
         with:
           name: app-journey-results-${{ matrix.name }}
           path: ${{ runner.temp }}/evidence
-          retention-days: 7
+          retention-days: 2
+
+  upgrade:
+    name: Compare v7 with v9 and restart
+    needs: simulator-products
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Seed the published build and verify the current build
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/simulator-products"
+          tar -xzf simulator-products.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          udid=$(python3 -c 'import runpy,pathlib,os; print(runpy.run_path("Scripts/simulator-regression.py")["simulator_destination"]("iPhone", pathlib.Path(os.environ["RUNNER_TEMP"])))' | tail -1)
+          xcrun simctl bootstatus "$udid" -b
+          python3 Scripts/verify-upgrade.py "$RUNNER_TEMP" "$udid" "$RUNNER_TEMP"/simulator-products/Products/*-iphonesimulator/Kept.app
 
   overview-profile:
-    if: startsWith(github.ref, 'refs/heads/release/')
     name: Profile Overview on three years of data
     runs-on: macos-26
     timeout-minutes: 80
@@ -126,7 +138,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
       - name: Compare published and candidate builds
         run: |
           set -euo pipefail
@@ -142,13 +159,17 @@ jobs:
             ${{ runner.temp }}/overview-profile/*.log
 
   csv-profile:
-    if: startsWith(github.ref, 'refs/heads/release/')
     name: Compare Swift and Rust CSV import previews
     runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
       - run: python3 Scripts/csv-benchmark/run.py --repo "$PWD" --iterations 5
 
   release-checks:
@@ -162,7 +183,12 @@ jobs:
     timeout-minutes: 82
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
       - uses: actions/download-artifact@v4
         with:
           name: simulator-test-products
@@ -179,51 +205,45 @@ jobs:
         with:
           name: release-test-evidence-${{ matrix.name }}
           path: ${{ runner.temp }}/evidence
-          retention-days: 7
+          retention-days: 2
 
-  ipa:
+  device:
+    name: Verify and encrypt the personal iOS package
     needs: preflight
-    name: Build and inspect personal IPA
-    runs-on: macos-26-intel
-    timeout-minutes: 35
+    runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
-      - run: bash Scripts/package-personal.sh
-      - name: Name the verified IPA for download
-        id: download
+        with:
+          persist-credentials: false
+      - name: Select Xcode
         run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import shutil
-          from pathlib import Path
-          ipa, = Path.cwd().glob(".build-personal-*/*.ipa")
-          inspection = json.loads((ipa.parent / "package-inspection.json").read_text())
-          download = Path(os.environ["RUNNER_TEMP"]) / f"{ipa.stem}-build-{inspection['build']}.ipa"
-          shutil.copyfile(ipa, download)
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              print(f"path={download}", file=output)
-          PY
-      - uses: actions/upload-artifact@v7
-        with:
-          archive: false
-          if-no-files-found: error
-          path: ${{ steps.download.outputs.path }}
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - name: Build unsigned IPA and verify device binaries
+        run: bash Scripts/package-personal.sh
+      - name: Encrypt for the owner's local key
+        shell: bash
+        run: |
+          set -euo pipefail
+          ipa=(.build-personal-*/Kept-1.0.15-build-24.ipa)
+          test "${#ipa[@]}" = 1
+          test -s "${ipa[0]}"
+          node Scripts/seal-device-build.cjs "${ipa[0]}" "$RUNNER_TEMP/Kept-24.bin"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: package-evidence
-          include-hidden-files: true
-          path: |
-            .build-personal-*/*.log
-            .build-personal-*/*.json
+          name: Kept-24-encrypted
+          path: ${{ runner.temp }}/Kept-24.bin
+          if-no-files-found: error
+          compression-level: 0
           retention-days: 7
 
   results:
     name: Test and build summary
     if: always()
-    needs: [preflight, simulator-products, app-journeys, release-checks, ipa, overview-profile, csv-profile]
+    needs: [preflight, simulator-products, app-journeys, release-checks, overview-profile, csv-profile, upgrade, device]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -242,66 +262,17 @@ jobs:
           from pathlib import Path
 
           pages = json.loads((Path(os.environ["RUNNER_TEMP"]) / "jobs.json").read_text())
-          jobs = [j for page in pages for j in page["jobs"] if j["name"] not in {"Test and build summary", "Publish verified IPA"} and not (j["conclusion"] == "skipped" and j["name"] in {"Profile Overview on three years of data", "Compare Swift and Rust CSV import previews"} and not os.environ["GITHUB_REF"].startswith("refs/heads/release/"))]
+          jobs = [j for page in pages for j in page["jobs"] if j["name"] != "Test and build summary"]
           passed = bool(jobs) and all(job.get("conclusion") == "success" for job in jobs)
           url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
-              print("## Tendelm verification\n", file=report)
+              print("## Kept verification\n", file=report)
               print("All automated checks passed.\n" if passed else "Some checks failed or could not finish.\n", file=report)
               print("| Check | Result |\n| --- | --- |", file=report)
               for job in jobs:
                   print(f"| [{job['name']}]({job['html_url']}) | {job.get('conclusion') or job['status']} |", file=report)
-              print(f"\n[Download the unsigned IPA and test evidence from this run]({url}#artifacts).", file=report)
+              print(f"\n[Download the test evidence from this run]({url}#artifacts).", file=report)
               print("\nPhysical-device checks cover personal signing and upgrades, shared widget data, haptics, and third-party Files providers.", file=report)
           if not passed:
               raise SystemExit(1)
           PY
-
-  publish:
-    name: Publish verified IPA
-    needs: results
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/1.0.15' && needs.results.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: v1.0.15
-      IPA: Tendelm-1.0.15-build-21.ipa
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify the artifact, create the release, and publish
-        shell: bash
-        run: |
-          set -euo pipefail
-          repo="$GITHUB_REPOSITORY"
-          test "$(gh api "repos/$repo/git/ref/heads/release/1.0.15" --jq .object.sha)" = "$GITHUB_SHA"
-          gh api "repos/$repo/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" > artifacts.json
-          artifact_id=$(jq -er --arg ipa "$IPA" '.artifacts | map(select(.name == $ipa and (.expired|not))) | if length == 1 then .[0].id else error("Expected exactly one IPA") end' artifacts.json)
-          expected=$(jq -er --argjson id "$artifact_id" '.artifacts[] | select(.id==$id) | .digest' artifacts.json)
-          gh api "repos/$repo/actions/artifacts/$artifact_id/zip" > "$IPA"
-          digest="sha256:$(sha256sum "$IPA" | cut -d' ' -f1)"
-          test "$digest" = "$expected"
-          python3 Scripts/verify-personal-ipa.py "$IPA"
-          cat > notes.md <<EOF
-          - **Overview → This Week** shows scheduled habit progress, a comparison with the same elapsed days last week, and current and best Time Since runs. Tap a habit or tracker to see its entries.
-          - **Timer habits** now support Start and Stop. A running or stopped session survives relaunch. Adjust minutes and seconds before saving to the day you stopped.
-          - **This Week → Share report** exports 7, 30, or 90 days. Choose habits and trackers, then share a readable summary and JSON. Personal notes are off by default.
-          - Overview reuses results for unchanged habits. Settings uses a consistent route into archived habit details.
-
-          Import **$IPA** into your usual signing tool. Open **Settings → About Tendelm** to confirm version **1.0.15**, build **21**.
-
-          [Simulator, benchmark, and packaging results]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID). Physical-device signing, haptics, widget entitlements, and third-party Files providers require a device.
-
-          SHA-256: \`${digest#sha256:}\`
-          EOF
-          if gh release view "$TAG" --repo "$repo" --json tagName > /dev/null 2>&1; then
-            test "$(gh api "repos/$repo/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
-          else
-            gh release create "$TAG" --repo "$repo" --target "$GITHUB_SHA" --draft --title "Tendelm 1.0.15 (build 21)" --notes-file notes.md "$IPA"
-          fi
-          test "$(gh release view "$TAG" --repo "$repo" --json assets --jq ".assets[] | select(.name==\"$IPA\") | .digest")" = "$digest"
-          gh release edit "$TAG" --repo "$repo" --draft=false --latest
-          gh release view "$TAG" --repo "$repo" --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[]|{name,digest,size}]}'

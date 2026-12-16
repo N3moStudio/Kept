@@ -10,16 +10,7 @@ fi
 command -v xcodebuild >/dev/null
 command -v python3 >/dev/null
 out=$(mktemp -d "$root/.build-personal-XXXXXXXX")
-baseline=${TENDELM_RESUME_UI_BASELINE:-}
-color_baseline=${TENDELM_UNDO_COLOR_BASELINE:-}
-settings_baseline=${TENDELM_SETTINGS_TEST_BASELINE:-}
-package_baseline=${TENDELM_VERIFIED_PACKAGE_BASELINE:-}
-[[ -z "$settings_baseline" || ( -z "$baseline" && -z "$color_baseline" ) ]] || { echo "Choose one baseline mode." >&2; exit 1; }
-[[ -z "$baseline" || -z "$color_baseline" ]] || { echo "Choose one baseline mode." >&2; exit 1; }
-[[ -z "$color_baseline" ]] || baseline=$color_baseline
-[[ -z "$settings_baseline" ]] || baseline=$settings_baseline
-[[ -z "$package_baseline" || -z "$baseline" ]] || { echo "Choose one baseline mode." >&2; exit 1; }
-[[ -z "$package_baseline" ]] || baseline=$package_baseline
+baseline=""
 echo "Build logs and test results: $out"
 
 assert_idle() {
@@ -89,13 +80,14 @@ run_xcode() {
 }
 
 
-run_xcode device-build build -project Tendelm.xcodeproj -scheme Tendelm -configuration Release \
+run_xcode device-build build -project Kept.xcodeproj -scheme Kept -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$out/DeviceBuild" CODE_SIGNING_ALLOWED=NO
-app="$out/DeviceBuild/Build/Products/Release-iphoneos/Tendelm.app"
+app="$out/DeviceBuild/Build/Products/Release-iphoneos/Kept.app"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
+build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")
 mkdir -p "$out/Payload"
 cp -R "$app" "$out/Payload/"
-(cd "$out" && zip -qr "Tendelm-$version.ipa" Payload)
-python3 Scripts/verify-personal-ipa.py "$out/Tendelm-$version.ipa" | tee "$out/package-inspection.json"
-echo "IPA: $out/Tendelm-$version.ipa"
+(cd "$out" && zip -qr "Kept-$version-build-$build.ipa" Payload)
+python3 Scripts/verify-personal-ipa.py "$out/Kept-$version-build-$build.ipa" | tee "$out/package-inspection.json"
+echo "IPA: $out/Kept-$version-build-$build.ipa"
 echo "Device build and package verification passed. Simulator results are reported separately."

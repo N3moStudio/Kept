@@ -1,8 +1,8 @@
 import Dispatch
 import Foundation
 import XCTest
-import TendelmCore
-@testable import Tendelm
+import KeptCore
+@testable import Kept
 
 final class OverviewDataPerformanceTests: XCTestCase {
     private typealias Snapshot = (habit: Habit, completions: [Completion])
@@ -48,11 +48,11 @@ final class OverviewDataPerformanceTests: XCTestCase {
         XCTAssertNotEqual(expectedOriginal.rows[0].days, expectedChanged.rows[0].days)
         var samples: [String: [Double]] = [:]
         for _ in 0..<5 {
-            #if TENDELM_PROFILE_CANDIDATE
+            #if KEPT_PROFILE_CANDIDATE
             let history = OverviewHistory()
             #endif
             func prepared(_ snapshots: [Snapshot]) -> Result {
-                #if TENDELM_PROFILE_CANDIDATE
+                #if KEPT_PROFILE_CANDIDATE
                 history.prepare(
                     snapshots, days: window, asOf: today, calendar: calendar,
                     frequencyEvaluator: frequency, streakCalculator: streak, scoreCalculator: score
@@ -73,7 +73,7 @@ final class OverviewDataPerformanceTests: XCTestCase {
             }
         }
 
-        #if TENDELM_PROFILE_CANDIDATE
+        #if KEPT_PROFILE_CANDIDATE
         let history = OverviewHistory()
         func check(_ snapshots: [Snapshot], window: [Date], asOf: Date, cal: Calendar,
                    due: any FrequencyEvaluating, score: any HabitScoreCalculating) {
@@ -118,7 +118,7 @@ final class OverviewDataPerformanceTests: XCTestCase {
         attachment.name = "overview-data-performance.json"
         attachment.lifetime = .keepAlways
         add(attachment)
-        print("TENDELM_OVERVIEW_DATA \(String(decoding: data, as: UTF8.self))")
+        print("KEPT_OVERVIEW_DATA \(String(decoding: data, as: UTF8.self))")
     }
 
     private func days(endingAt today: Date, count: Int, calendar: Calendar) -> [Date] {

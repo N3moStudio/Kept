@@ -14,7 +14,7 @@ import Foundation
 /// is no `screen` entry here: to assert a screen is showing, look for
 /// something only that screen has.
 ///
-/// **Tendelm ships French**, which makes these load-bearing rather than
+/// **Kept ships French**, which makes these load-bearing rather than
 /// merely convenient. A suite that matched on
 /// `app.staticTexts["Dev mode"]` would pass on an English simulator and
 /// fail on a French one. Identifiers are locale-independent; labels are
@@ -265,7 +265,7 @@ enum AccessibilityID {
         static let dayStartPicker = "settings.dayStart.picker"
         /// One row of the Habit colours picker, per theme: "Classic"
         /// on one simulator, "Classique" on the other. Takes the
-        /// theme's raw value: the UI suite doesn't link `TendelmCore`.
+        /// theme's raw value: the UI suite doesn't link `KeptCore`.
         static func habitThemeRow(_ themeRawValue: String) -> String {
             "settings.habitTheme.\(themeRawValue)"
         }

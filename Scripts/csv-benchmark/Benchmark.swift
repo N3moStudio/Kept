@@ -230,7 +230,7 @@ private func median(_ samples: [Double]) -> Double {
 private func compare<Result>(
     fixture: String, phase: String, iterations: Int,
     baseline: () throws -> Result, candidate: () throws -> Result, verify: (Result) -> Void
-) rethrows {
+) throws {
     verify(try baseline()) // Untimed warm-up.
     verify(try candidate())
     var swift: [Double] = []

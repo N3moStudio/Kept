@@ -1,9 +1,42 @@
-Tendelm Original Contributions — All Rights Reserved
+Kept Source License 1.0
+Copyright © 2026 N3mo Studio and the respective authors.
 
-Copyright (c) 2026 N3mo Studio and the respective authors.
+Scope
+N3mo Studio offers this license for its own original app additions, tests,
+documentation and build tooling in the Kept review lineage, including its
+earlier reserved contributions where it controls those rights. Coverage
+depends on ownership and designation, never merely on a commit date, a
+Git author name or presence in this repository. No third-party grants are
+assumed. Other authors can explicitly opt in for their own contributions.
 
-To the extent owned by N3mo Studio, original Tendelm additions and branding are reserved. No permission is granted to copy, redistribute, sell, sublicense, incorporate into another product, or create derivative works of these original contributions without prior written permission. Viewing and forking through GitHub are permitted to the extent required by GitHub's Terms of Service. Other rights required by applicable law are unaffected.
+Permissions
+You may use, study, copy, edit, fork and redistribute covered work and
+modified copies, in source or compiled form, free of charge. Keep this
+license, attribution, applicable notices and a clear note of modifications
+with redistributed copies. Suggested credit is “Based on Kept by N3mo Studio.”
 
-Third-party and previously licensed material is excluded from these restrictions. Tendelm derives from Kadō by Sébastien Castiel; its MIT license is preserved in LICENSES/Kado-MIT.txt and applies to the upstream material. Other third-party notices remain applicable. This notice does not revoke rights granted under earlier licenses and does not restrict independent implementations.
+Conditions
+You may not sell covered work or charge for access to it, including
+modified copies, subscriptions, paid downloads, add-ons or paid bundles.
+These conditions apply only to covered material. They do not limit rights
+available independently under another license or under applicable law.
 
-The software is provided as is, without warranty, to the extent permitted by law.
+Existing licenses
+Earlier MIT permissions continue, including for Kadō by Sébastien Castiel
+(see LICENSES/Kado-MIT.txt). ThinkingOrbsKit by Jakub Antalik retains its MIT
+license. Keep the independent notices for the settings kit, fonts and other
+dependencies. See Kept/Resources/OpenSourceNotices.txt. No earlier permission
+is revoked. Portions with uncertain ownership require rights-holder review.
+
+Separate rights
+The Kept name, icon, wordmark and original brand assets are reserved.
+You may retain attribution and display unmodified assets as included in
+an unmodified, free copy. No endorsement or independent branding rights
+are granted. Use your own branding for modified distributions.
+Original website code, copy and illustrations are separately reserved by
+their authors. Site fonts retain their own OFL terms. This license grants
+no permission to republish that website or distribute private review data.
+
+The covered work is provided as is, without warranties of any kind. To
+the extent permitted by law, the authors and rights holders are not liable
+for claims, damages or other liability arising from it.

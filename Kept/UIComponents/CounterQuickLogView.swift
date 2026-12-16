@@ -1,0 +1,106 @@
+import SwiftUI
+import KeptCore
+
+/// Quick-log control for counter habits on the detail view.
+/// Shows today's value next to the target, with `−` and `+`
+/// buttons on either side. Minus is disabled at zero. Display only:
+/// the haptic for a tap is the detail view's, recorded where the
+/// value is written (`QuickLogEvent`), so it can't fire for a value
+/// that moved for some other reason.
+struct CounterQuickLogView: View {
+    let target: Double
+    let todayValue: Double
+    var unit: String? = nil
+    let onIncrement: () -> Void
+    let onDecrement: () -> Void
+    var onSetValue: (() -> Void)? = nil
+
+    private var targetReached: Bool { todayValue >= target }
+    private var canDecrement: Bool { todayValue > 0 }
+
+    var body: some View {
+        HStack(spacing: 20) {
+            Button(action: onDecrement) {
+                Image(systemName: "minus")
+                    .font(.title2.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .background(
+                        Circle().fill(Color.keptPaper200)
+                    )
+                    .foregroundStyle(canDecrement ? Color.keptForeground : Color.keptForegroundSecondary)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canDecrement)
+            .accessibilityLabel(String(localized: "Decrement"))
+
+            Group {
+                if let onSetValue {
+                    Button(action: onSetValue) { valueLabel }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Set today's value")
+                        .accessibilityValue(Text(String(localized: "\(Int(todayValue)) of \(Int(target))") + (unit.map { " \($0)" } ?? "")))
+                        .accessibilityIdentifier("habitDetail.setValue")
+                } else { valueLabel }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+
+            Button(action: onIncrement) {
+                Image(systemName: "plus")
+                    .font(.title2.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .background(
+                        Circle().fill(Color.accentColor.opacity(0.15))
+                    )
+                    .foregroundStyle(Color.accentColor)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Increment"))
+            .accessibilityIdentifier(AccessibilityID.HabitDetail.quickLogIncrement)
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: KeptRadius.card)
+                .fill(Color.keptBackgroundSecondary)
+        )
+    }
+
+    private var valueLabel: some View {
+        VStack(spacing: 2) {
+            Text("\(Int(todayValue))")
+                .font(.system(size: 36, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(targetReached ? Color.accentColor : Color.primary)
+                .accessibilityIdentifier(AccessibilityID.HabitDetail.quickLogValue)
+            Text(String(localized: "of \(Int(target))") + (unit.map { " \($0)" } ?? ""))
+                .font(.caption)
+                .foregroundStyle(Color.keptForegroundSecondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+#Preview("Under target") {
+    CounterQuickLogView(target: 8, todayValue: 3, onIncrement: {}, onDecrement: {})
+        .padding()
+}
+
+#Preview("At target") {
+    CounterQuickLogView(target: 8, todayValue: 8, onIncrement: {}, onDecrement: {})
+        .padding()
+}
+
+#Preview("Over target") {
+    CounterQuickLogView(target: 8, todayValue: 12, onIncrement: {}, onDecrement: {})
+        .padding()
+}
+
+#Preview("At zero (minus disabled)") {
+    CounterQuickLogView(target: 8, todayValue: 0, onIncrement: {}, onDecrement: {})
+        .padding()
+}
+
+#Preview("Dark") {
+    CounterQuickLogView(target: 8, todayValue: 8, onIncrement: {}, onDecrement: {})
+        .padding()
+        .preferredColorScheme(.dark)
+}
