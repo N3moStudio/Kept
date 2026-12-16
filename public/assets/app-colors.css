@@ -1,0 +1,89 @@
+/* App surfaces in sRGB, rounded to 8 bits. The habit color slots are a separate setting. */
+[data-palette="kept"][data-mode="light"] {
+  --kept-page: #FBF8F2;
+  --kept-card: #F4EFE6;
+  --kept-hairline: #E9E1D2;
+  --kept-divider: #D9CEB8;
+  --kept-text: #1B1A17;
+  --kept-secondary: #605B51;
+  --kept-tertiary: #93897B;
+  --kept-accent: #355944;
+  --kept-accentTint: #E0E9E2;
+}
+[data-palette="kept"][data-mode="dark"] {
+  --kept-page: #14130F;
+  --kept-card: #1C1A16;
+  --kept-hairline: #272420;
+  --kept-divider: #3A342C;
+  --kept-text: #F4EFE6;
+  --kept-secondary: #A9A093;
+  --kept-tertiary: #776E60;
+  --kept-accent: #9EBEA9;
+  --kept-accentTint: #1F2A23;
+}
+[data-palette="muted"][data-mode="light"] {
+  --kept-page: #F4F0F5;
+  --kept-card: #E9E1ED;
+  --kept-hairline: #D9CEDF;
+  --kept-divider: #C5B7CD;
+  --kept-text: #2C2532;
+  --kept-secondary: #67596F;
+  --kept-tertiary: #84728D;
+  --kept-accent: #705081;
+  --kept-accentTint: #E4D7EB;
+}
+[data-palette="muted"][data-mode="dark"] {
+  --kept-page: #19151E;
+  --kept-card: #282130;
+  --kept-hairline: #3B3045;
+  --kept-divider: #55475F;
+  --kept-text: #F2EAF7;
+  --kept-secondary: #BFB0CA;
+  --kept-tertiary: #9F8DAD;
+  --kept-accent: #CFADDF;
+  --kept-accentTint: #382940;
+}
+[data-palette="autumn"][data-mode="light"] {
+  --kept-page: #FBF1E5;
+  --kept-card: #F2E0CC;
+  --kept-hairline: #E2C7A9;
+  --kept-divider: #CFAC87;
+  --kept-text: #35261F;
+  --kept-secondary: #765340;
+  --kept-tertiary: #94705B;
+  --kept-accent: #92492C;
+  --kept-accentTint: #F0D3BF;
+}
+[data-palette="autumn"][data-mode="dark"] {
+  --kept-page: #211710;
+  --kept-card: #322218;
+  --kept-hairline: #483021;
+  --kept-divider: #63422E;
+  --kept-text: #FAEDDF;
+  --kept-secondary: #CEAF91;
+  --kept-tertiary: #B29071;
+  --kept-accent: #ECB58C;
+  --kept-accentTint: #4C2E1E;
+}
+[data-palette="sage"][data-mode="light"] {
+  --kept-page: #EDF4ED;
+  --kept-card: #DCE9DC;
+  --kept-hairline: #C4D8C5;
+  --kept-divider: #A7C2AB;
+  --kept-text: #203328;
+  --kept-secondary: #4D6857;
+  --kept-tertiary: #6F8A77;
+  --kept-accent: #326345;
+  --kept-accentTint: #D0E3D4;
+}
+[data-palette="sage"][data-mode="dark"] {
+  --kept-page: #111E17;
+  --kept-card: #1C2F23;
+  --kept-hairline: #294333;
+  --kept-divider: #3B5945;
+  --kept-text: #EAF4E9;
+  --kept-secondary: #AAC7AF;
+  --kept-tertiary: #88AA92;
+  --kept-accent: #A0D1AD;
+  --kept-accentTint: #223F2B;
+}
