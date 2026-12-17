@@ -26,6 +26,25 @@ final class HabitThemePickerTests: KeptUITestCase {
     }
 
     @MainActor
+    private func assertDarkCardLayout(in app: XCUIApplication) {
+        let layout = app.buttons["today.layout"].firstMatch
+        XCTAssertTrue(layout.waitForExistence(timeout: 15))
+        if let value = layout.value as? String, !value.isEmpty {
+            XCTAssertEqual(value, "Cards")
+        }
+        // iOS can expose an empty value for a toolbar Menu. Check the
+        // real layout too: only compact dark cards put the grips behind
+        // a Reorder habits command instead of displaying them inline.
+        XCTAssertFalse(elements(withIdentifierPrefix: "reorder.habit.", in: app).firstMatch.exists)
+        layout.tap()
+        let reorder = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "Reorder habits")).firstMatch
+        XCTAssertTrue(reorder.waitForExistence(timeout: 15), "Dark card controls are missing.")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.77)).tap()
+        XCTAssertTrue(reorder.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
     func testDarkCardsPresetRestoresThePreviewAndPersists() {
         var app = launchApp(seedProduction: true, seedForScreenshots: true, habitTheme: "muted")
         waitForTodayRows(in: app)
@@ -40,13 +59,14 @@ final class HabitThemePickerTests: KeptUITestCase {
         capture(app, "dark-cards-settings")
         tapTab(.today, in: app)
         waitForTodayRows(in: app)
-        XCTAssertEqual(app.buttons["today.layout"].firstMatch.value as? String, "Cards")
         capture(app, "dark-cards-today")
+        assertDarkCardLayout(in: app)
         app.terminate()
 
         app = launchApp(resetState: false)
         waitForTodayRows(in: app)
-        XCTAssertEqual(app.buttons["today.layout"].firstMatch.value as? String, "Cards")
+        capture(app, "dark-cards-relaunch")
+        assertDarkCardLayout(in: app)
         openAppearance(in: app)
         let restored = app.buttons["appearance.darkCards"].firstMatch
         XCTAssertTrue(restored.waitForExistence(timeout: 5))

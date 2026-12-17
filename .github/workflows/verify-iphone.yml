@@ -21,23 +21,11 @@ jobs:
       - name: Select Xcode
         run: |
           xcodebuild -version
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49914635060
-          name: simulator-test-products
-          path: ${{ runner.temp }}/simulator-products
-      - name: Run all planned tests for the selected simulator
-        env:
-          SHARD: ${{ matrix.name }}
+      - name: Exercise the Dark Cards preset and full appearance suite
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/simulator-products"
-          tar -xzf simulator-products.tar.gz
-          cd "$GITHUB_WORKSPACE"
-          xcrun simctl list runtimes
-          lipo -archs "$RUNNER_TEMP"/simulator-products/Products/*-iphonesimulator/Kept.app/Kept
-          python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+          python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DD" "$RUNNER_TEMP/plan"
+          python3 Scripts/simulator-regression.py appearance-dark "$RUNNER_TEMP/DD/Build" "$RUNNER_TEMP/evidence"
       - name: Export original screenshot attachments
         if: always() && matrix.name == 'appearance-dark'
         run: |
@@ -53,7 +41,7 @@ jobs:
           for item in json.loads((root/'manifest.json').read_text()):
               for a in item.get('attachments', []):
                   name = a.get("suggestedHumanReadableName", "")
-                  for screen in ("dark-cards-settings", "dark-cards-today", "01-habit-cards", "02-time-since", "03-tracker-detail"):
+                  for screen in ("dark-cards-settings", "dark-cards-relaunch", "dark-cards-today", "01-habit-cards", "02-time-since", "03-tracker-detail"):
                       if screen in name:
                           p = root / a["exportedFileName"]
                           if p.is_file() and p.resolve().parent == root.resolve():
