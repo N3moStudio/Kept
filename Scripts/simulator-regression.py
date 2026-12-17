@@ -101,13 +101,13 @@ def simulator_destination(family, evidence, profile="standard"):
 
 
 def prepare_ui_simulator(root, evidence, udid, dark):
-    run("xcrun", "simctl", "bootstatus", udid, "-b", timeout=600, log=evidence / "boot.log")
+    run("xcrun", "simctl", "bootstatus", udid, "-b", timeout=900, log=evidence / "boot.log")
     apps = list((root / "Products").glob("*-iphonesimulator/Kept.app"))
     if len(apps) != 1:
         raise RuntimeError(f"Expected a single simulator Kept.app, found {apps}.")
     if dark:
-        run("xcrun", "simctl", "ui", udid, "appearance", "dark", timeout=120)
-        appearance = run("xcrun", "simctl", "ui", udid, "appearance", timeout=120)
+        run("xcrun", "simctl", "ui", udid, "appearance", "dark", timeout=420)
+        appearance = run("xcrun", "simctl", "ui", udid, "appearance", timeout=420)
         (evidence / "dark-mode-appearance.txt").write_text(appearance)
         if appearance.strip().lower() != "dark":
             raise RuntimeError(f"The simulator reported appearance {appearance.strip()!r}.")
