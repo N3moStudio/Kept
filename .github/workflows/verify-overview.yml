@@ -1,0 +1,30 @@
+name: Kept 25 empty Overview day verification
+on:
+  push:
+    branches: [qa/kept-25-overview]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  overview:
+    name: Open empty days in Overview, step counters and log values
+    runs-on: macos-26
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build test products and exercise the full habit logging suite
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DD" "$RUNNER_TEMP/plan"
+          python3 Scripts/simulator-regression.py habit-logging "$RUNNER_TEMP/DD/Build" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Overview-hit-tests-25
+          path: ${{ runner.temp }}/evidence
+          retention-days: 3

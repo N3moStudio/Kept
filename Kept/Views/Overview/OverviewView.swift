@@ -382,7 +382,9 @@ struct OverviewView: View {
             Button {
                 selection = CellSelection(habitID: row.habit.id, date: day)
             } label: {
-                visual
+                // A zero day has a transparent center and a thin border.
+                // Keep the whole button tappable, including its center.
+                visual.contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(label)
