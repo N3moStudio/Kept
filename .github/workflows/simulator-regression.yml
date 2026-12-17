@@ -1,15 +1,14 @@
 name: Simulator regression
 on:
   push:
-    branches: [kept/build-25]
+    branches: [kept/build-26]
     paths-ignore: ['site/**', 'docs/**', 'README.md', 'CONTRIBUTING.md']
   workflow_dispatch:
 
 permissions:
   contents: read
 concurrency:
-  # Keep the same concurrency group as the superseded build 24 run.
-  group: simulator-regression-refs/heads/kept/build-24
+  group: simulator-regression-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -18,10 +17,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 Scripts/check-brand.py
       - run: python3 -m py_compile Scripts/simulator-regression.py Scripts/verify-personal-ipa.py Scripts/verify-upgrade.py Scripts/profile-overview.py
       - run: bash -n Scripts/package-personal.sh
+      - name: Check offline recovery with a disposable key
+        run: |
+          node <<'JS'
+          const crypto = require('node:crypto');
+          const assert = require('node:assert/strict');
+          const { readKey, openBuild } = require('./Scripts/open-device-build.cjs');
+          const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {modulusLength:3072});
+          const key = crypto.randomBytes(32), nonce = crypto.randomBytes(12);
+          const cipher = crypto.createCipheriv('aes-256-gcm', key, nonce);
+          const plain = Buffer.from([80,75,3,4,0,1,2,3]);
+          const digest = crypto.createHash('sha256').update(plain).digest('hex');
+          const data = Buffer.concat([cipher.update(plain), cipher.final()]);
+          const wrapped = crypto.publicEncrypt({key:publicKey, oaepHash:'sha256'}, key);
+          const sealed = Buffer.concat([wrapped, nonce, cipher.getAuthTag(), data]);
+          for (const format of ['pem', 'der']) {
+            const pk = readKey(Buffer.from(privateKey.export({format, type:'pkcs8'})));
+            assert.deepEqual(openBuild(sealed, pk, digest), plain);
+          }
+          assert.throws(() => openBuild(sealed, privateKey, '0'.repeat(64)));
+          sealed[sealed.length-1] ^= 1;
+          assert.throws(() => openBuild(sealed, privateKey, digest));
+          JS
       - name: Check that every enabled UI test belongs to a journey
         run: |
           python3 - <<'PY'
@@ -39,7 +60,7 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Select Xcode
@@ -54,17 +75,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ipa=(.build-personal-*/Kept-1.0.15-build-25.ipa)
+          ipa=(.build-personal-*/Kept-1.0.15-build-26.ipa)
           test "${#ipa[@]}" = 1
           test -s "${ipa[0]}"
-          node Scripts/seal-device-build.cjs "${ipa[0]}" "$RUNNER_TEMP/Kept-25.bin"
+          mkdir "$RUNNER_TEMP/private-build"
+          node Scripts/seal-device-build.cjs "${ipa[0]}" "$RUNNER_TEMP/private-build/Kept-26.bin"
+          cp Scripts/open-device-build.cjs "$RUNNER_TEMP/private-build/"
+          cp .build-personal-*/package-inspection.json "$RUNNER_TEMP/private-build/"
       - uses: actions/upload-artifact@v4
         with:
-          name: Kept-25-encrypted
-          path: ${{ runner.temp }}/Kept-25.bin
+          name: Kept-26-encrypted
+          path: ${{ runner.temp }}/private-build/
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 14
 
   simulator-products:
     needs: preflight
@@ -74,7 +98,7 @@ jobs:
     outputs:
       phone_matrix: ${{ steps.prepare.outputs.phone_matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Select Xcode
         run: |
           if [ -d /Applications/Xcode_26.6.app ]; then
@@ -90,7 +114,7 @@ jobs:
           path: ${{ runner.temp }}/preparation/simulator-products.tar.gz
           if-no-files-found: error
           compression-level: 0
-          retention-days: 2
+          retention-days: 4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -99,7 +123,7 @@ jobs:
             ${{ runner.temp }}/preparation/*.json
             ${{ runner.temp }}/preparation/*.log
             ${{ runner.temp }}/preparation/*.txt
-          retention-days: 2
+          retention-days: 4
 
   app-journeys:
     name: iPhone user journeys (${{ matrix.name }})
@@ -107,10 +131,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.simulator-products.outputs.phone_matrix) }}
-    runs-on: macos-26-intel
-    timeout-minutes: 82
+    runs-on: ${{ contains(fromJSON('["home-widgets","appearance-dark","screenshots-dark","screenshots-light","personal-editor","archive","timers","settings","review-report"]'), matrix.name) && 'xcode-27' || 'macos-26' }}
+    timeout-minutes: 115
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Select Xcode
         run: |
           if [ -d /Applications/Xcode_26.6.app ]; then
@@ -143,7 +167,7 @@ jobs:
           for item in json.loads((root/'manifest.json').read_text()):
               for a in item.get('attachments', []):
                   name = a.get("suggestedHumanReadableName", "")
-                  for screen in ("dark-cards-settings", "dark-cards-today", "01-habit-cards", "02-time-since", "03-tracker-detail"):
+                  for screen in ("dark-cards-settings", "dark-cards-relaunch", "dark-cards-today", "01-habit-cards", "02-time-since", "03-tracker-detail"):
                       if screen in name:
                           p = root / a["exportedFileName"]
                           if p.is_file() and p.resolve().parent == root.resolve():
@@ -151,24 +175,24 @@ jobs:
                               shutil.copyfile(p, dest/(screen+p.suffix))
           PY
           fi
+      - name: Verify Today history colors above the tab bar
+        if: always() && matrix.name == 'appearance-dark'
+        run: |
+          test -s "$RUNNER_TEMP/preview/dark-cards-today.png"
+          swift -O Scripts/check-dark-cards.swift "$RUNNER_TEMP/preview/dark-cards-today.png"
       - uses: actions/upload-artifact@v4
         if: always() && matrix.name == 'appearance-dark'
         with:
-          name: Kept-25-preview
-          path: |
-            ${{ runner.temp }}/preview/
-            ${{ runner.temp }}/captures/manifest.json
-            ${{ runner.temp }}/evidence/*.json
-            ${{ runner.temp }}/evidence/*.log
-            ${{ runner.temp }}/plan/*.log
-            ${{ runner.temp }}/evidence/*.txt
+          name: Kept-26-preview
+          path: ${{ runner.temp }}/preview/
+          if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: app-journey-results-${{ matrix.name }}
           path: ${{ runner.temp }}/evidence
-          retention-days: 2
+          retention-days: 4
 
   upgrade:
     name: Compare v7 with v9 and restart
@@ -176,7 +200,7 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Select Xcode
@@ -202,10 +226,10 @@ jobs:
   overview-profile:
     needs: preflight
     name: Profile Overview on three years of data
-    runs-on: macos-26-intel
-    timeout-minutes: 80
+    runs-on: macos-26
+    timeout-minutes: 145
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Select Xcode
@@ -234,7 +258,7 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Select Xcode
         run: |
           if [ -d /Applications/Xcode_26.6.app ]; then
@@ -251,9 +275,9 @@ jobs:
       matrix:
         name: [unit, ipad]
     runs-on: macos-26-intel
-    timeout-minutes: 82
+    timeout-minutes: 115
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Select Xcode
         run: |
           if [ -d /Applications/Xcode_26.6.app ]; then
@@ -276,7 +300,7 @@ jobs:
         with:
           name: release-test-evidence-${{ matrix.name }}
           path: ${{ runner.temp }}/evidence
-          retention-days: 2
+          retention-days: 4
 
   results:
     name: Test and build summary

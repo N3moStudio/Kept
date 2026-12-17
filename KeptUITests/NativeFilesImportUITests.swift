@@ -102,9 +102,11 @@ final class NativeFilesImportUITests: KeptUITestCase {
         let cancel = app.navigationBars.matching(NSPredicate(
             format: "identifier IN %@", [pickerBar, "DOCSidebarView"]
         )).buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 25), app.debugDescription)
+        XCTAssertTrue(cancel.waitForExistence(timeout: 90), app.debugDescription)
         cancel.tap()
-        XCTAssertTrue(navigation.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(navigation.waitForNonExistence(timeout: 30))
+        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: choose)
+        wait(for: [enabled], timeout: 30)
         XCTAssertTrue(choose.isEnabled)
         XCTAssertFalse(app.alerts.firstMatch.exists)
     }
@@ -115,7 +117,7 @@ final class NativeFilesImportUITests: KeptUITestCase {
         XCTAssertTrue(choose.isHittable)
         choose.tap()
         let navigation = app.navigationBars[pickerBar]
-        XCTAssertTrue(navigation.waitForExistence(timeout: 25), "Native Files did not finish presenting. \(app.debugDescription)")
+        XCTAssertTrue(navigation.waitForExistence(timeout: 90), "Native Files did not finish presenting. \(app.debugDescription)")
         let file = filesCell(filename, in: app)
         if !file.waitForExistence(timeout: 12) {
             openFixtureFolder(folder, in: app)

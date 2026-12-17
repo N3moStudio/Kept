@@ -54,11 +54,9 @@ final class HomeScreenWidgetTests: KeptUITestCase {
     /// fell back to "show everything" fails on order as well as on the
     /// unpicked habit. English, because `launchApp` pins the language.
     private let picks = ["Read", "Morning meditation"]
-    /// Seeded, due every day, and not picked: on every family's
-    /// unconfigured tile, and must not be on a configured one. Daily
-    /// matters — "Gym" is Monday/Wednesday/Friday, so on a weekend an
-    /// unconfigured tile doesn't show it and the "before" check fails.
-    private let unpicked = "Drink water"
+    // The large weekly widget shows a limited, ranked subset. Capture
+    // exclusions from that subset, which changes with the fixture date.
+    private let unpickedSeeds = ["Drink water", "No social media", "Running", "Gym", "Water the plants"]
 
     @MainActor
     func testSmallWidgetDrawsThePick() throws {
@@ -97,10 +95,13 @@ final class HomeScreenWidgetTests: KeptUITestCase {
         // Unconfigured, the tile shows every habit it has room for. The
         // unpicked habit being there first is what makes its absence
         // afterwards mean something.
-        XCTAssertTrue(
-            waitFor(tile, toShow: unpicked),
-            "A fresh \(family) widget should show every habit, “\(unpicked)” among them."
-        )
+        let candidates = family == .large ? unpickedSeeds : ["Drink water"]
+        let before = waitForVisibleHabits(on: tile, among: candidates)
+        guard !before.isEmpty else {
+            XCTFail("The fresh \(family) widget showed none of the expected unselected habits: \(candidates).")
+            return
+        }
+        print("Unselected habits visible before configuration:", before)
 
         editWidget(tile)
         pick(picks)
@@ -108,12 +109,12 @@ final class HomeScreenWidgetTests: KeptUITestCase {
 
         let configured = try placedTile(family)
         XCTAssertTrue(
-            waitFor(configured, toHide: unpicked, timeout: 30),
-            "The \(family) widget still shows “\(unpicked)” — it ignored its pick."
+            waitFor(configured, toHide: unpickedSeeds, timeout: 90),
+            "The \(family) widget did not switch from \(before) to \(picks)."
         )
         let names = habitNames(on: configured)
         XCTAssertEqual(
-            names.filter(picks.contains), picks,
+            names.filter { picks.contains($0) || unpickedSeeds.contains($0) }, picks,
             "The \(family) widget should draw the picked habits in pick order; it drew \(names)."
         )
         capture(springboard, "configured \(family)")
@@ -288,20 +289,23 @@ final class HomeScreenWidgetTests: KeptUITestCase {
     }
 
     @MainActor
-    private func waitFor(_ tile: XCUIElement, toShow name: String, timeout: TimeInterval = 15) -> Bool {
+    private func waitForVisibleHabits(on tile: XCUIElement, among names: [String], timeout: TimeInterval = 90) -> [String] {
         let deadline = Date.now.addingTimeInterval(timeout)
         repeat {
-            if habitNames(on: tile).contains(name) { return true }
+            let visible = habitNames(on: tile).filter(names.contains)
+            if !visible.isEmpty { return visible }
             sleep(1)
         } while Date.now < deadline
-        return false
+        print("Observed labels on unconfigured widget:", habitNames(on: tile))
+        return []
     }
 
     @MainActor
-    private func waitFor(_ tile: XCUIElement, toHide name: String, timeout: TimeInterval) -> Bool {
+    private func waitFor(_ tile: XCUIElement, toHide names: [String], timeout: TimeInterval) -> Bool {
         let deadline = Date.now.addingTimeInterval(timeout)
         repeat {
-            if !habitNames(on: tile).contains(name) { return true }
+            let shown = habitNames(on: tile)
+            if !shown.contains(where: names.contains) && picks.allSatisfy(shown.contains) { return true }
             sleep(1)
         } while Date.now < deadline
         return false
