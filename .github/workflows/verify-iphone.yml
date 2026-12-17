@@ -1,0 +1,80 @@
+name: Kept 25 standard iPhone appearance and widgets
+on:
+  push:
+    branches: [qa/kept-25-iphone]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  additional:
+    name: Recheck ${{ matrix.name }} on build 25
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [home-widgets, appearance-dark]
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49914635060
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Run all planned tests for the selected simulator
+        env:
+          SHARD: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/simulator-products"
+          tar -xzf simulator-products.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          xcrun simctl list runtimes
+          lipo -archs "$RUNNER_TEMP"/simulator-products/Products/*-iphonesimulator/Kept.app/Kept
+          python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+      - name: Export original screenshot attachments
+        if: always() && matrix.name == 'appearance-dark'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          if [ -d evidence/Tests.xcresult ]; then
+            xcrun xcresulttool export attachments --path evidence/Tests.xcresult --output-path captures
+            python3 - <<'PY'
+          import json, pathlib, shutil
+          root = pathlib.Path('captures')
+          dest = pathlib.Path('preview')
+          dest.mkdir()
+          for item in json.loads((root/'manifest.json').read_text()):
+              for a in item.get('attachments', []):
+                  name = a.get("suggestedHumanReadableName", "")
+                  for screen in ("dark-cards-settings", "dark-cards-today", "01-habit-cards", "02-time-since", "03-tracker-detail"):
+                      if screen in name:
+                          p = root / a["exportedFileName"]
+                          if p.is_file() and p.resolve().parent == root.resolve():
+                              print(screen, p.name)
+                              shutil.copyfile(p, dest/(screen+p.suffix))
+          PY
+          fi
+      - name: Compare live Today colors and verify three visible histories
+        if: always() && matrix.name == 'appearance-dark'
+        run: |
+          swift -O Scripts/check-dark-cards.swift "$RUNNER_TEMP/preview/dark-cards-today.png"
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.name == 'appearance-dark'
+        with:
+          name: Kept-25-iphone-preview
+          path: ${{ runner.temp }}/preview/
+          if-no-files-found: error
+          retention-days: 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-${{ matrix.name }}-25
+          path: ${{ runner.temp }}/evidence
+          retention-days: 3
