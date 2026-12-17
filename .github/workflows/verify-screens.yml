@@ -7,32 +7,32 @@ permissions:
   contents: read
 jobs:
   screenshots:
-    name: Inspect original iOS 26.5 Today and Appearance screenshots
+    name: Inspect original iOS 27.2 Today and Appearance screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 49914635060
-          name: Kept-25-preview
+          run-id: 49954099526
+          name: Kept-26-preview
           path: received
       - name: Check synthetic screenshots and export untouched PNGs
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import base64, hashlib, pathlib, struct
-          root = pathlib.Path("received/preview")
+          root = pathlib.Path("received")
           dest = pathlib.Path("Screenshots")
           dest.mkdir()
-          for name in ("dark-cards-today", "dark-cards-settings", "01-habit-cards", "02-time-since", "03-tracker-detail"):
+          for name in ("dark-cards-today", "dark-cards-settings", "dark-cards-relaunch", "01-habit-cards", "02-time-since", "03-tracker-detail"):
               data = (root / (name + ".png")).read_bytes()
               assert data.startswith(b"\x89PNG\r\n\x1a\n") and 10000 < len(data) < 4000000
               width, height = struct.unpack(">II", data[16:24])
               assert width >= 1000 and height > width
               print(name, width, height, len(data), hashlib.sha256(data).hexdigest())
               (dest / (name + ".png")).write_bytes(data)
-              if name.startswith("dark-cards-"):
+              if name in ("dark-cards-settings","dark-cards-today"):
                   print("::group::Original simulator PNG for visual inspection -", name)
                   for i in range(0,len(data),3072):
                       print(name + "-png", base64.b64encode(data[i:i+3072]).decode())
@@ -40,7 +40,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Kept-25-Screenshots
+          name: Kept-26-Screenshots
           path: Screenshots/*.png
           retention-days: 30
           if-no-files-found: error
