@@ -61,10 +61,10 @@ def simulator_destination(family, evidence, profile="standard"):
     # does not spend its first app launch initializing a freshly created OS.
     command = ("xcrun", "simctl", "list", "devices", "available", "-j")
     try:
-        inventory = run(*command, timeout=150)
+        inventory = run(*command, timeout=420)
     except subprocess.TimeoutExpired:
         print("Retrying the simulator inventory after CoreSimulator startup.", flush=True)
-        inventory = run(*command, timeout=150)
+        inventory = run(*command, timeout=420)
     (evidence / "available-devices.json").write_text(inventory)
     runtimes = json.loads(inventory)["devices"]
     ios = sorted(
@@ -109,17 +109,17 @@ def prepare_ui_simulator(root, evidence, udid, dark):
         (evidence / "dark-mode-appearance.txt").write_text(appearance)
         if appearance.strip().lower() != "dark":
             raise RuntimeError(f"The simulator reported appearance {appearance.strip()!r}.")
-    run("xcrun", "simctl", "install", udid, str(apps[0]), timeout=180, log=evidence / "install.log")
+    run("xcrun", "simctl", "install", udid, str(apps[0]), timeout=420, log=evidence / "install.log")
     # Warm the actual app rather than consuming a test case on the first launch.
     # Each XCTest subsequently launches its own fixtures and launch arguments.
     run("xcrun", "simctl", "launch", udid, "com.n3mostudio.tendelm",
-        timeout=150, log=evidence / "first-launch.log")
+        timeout=420, log=evidence / "first-launch.log")
     try:
-        run("xcrun", "simctl", "terminate", udid, "com.n3mostudio.tendelm", timeout=90)
+        run("xcrun", "simctl", "terminate", udid, "com.n3mostudio.tendelm", timeout=240)
     except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
         # A stuck simctl terminate is a runner startup failure, before any XCTest has run.
         print("Restarting the simulator after warmup termination failed.", flush=True)
-        run("xcrun", "simctl", "shutdown", udid, timeout=180)
+        run("xcrun", "simctl", "shutdown", udid, timeout=420)
         run("xcrun", "simctl", "bootstatus", udid, "-b", timeout=600, log=evidence / "reboot.log")
 
 
@@ -292,7 +292,7 @@ def test(root, evidence, lane):
     # Remote pickers, screenshots and cold relaunches can span several minutes on hosted devices.
     longer_journeys = {"native-files", "ipad", "home-widgets", "screenshots-dark", "screenshots-light",
                        "personal-editor", "review-report"}
-    time_allowance = 600 if lane in longer_journeys else 300
+    time_allowance = 900 if lane in longer_journeys else 720
     result = evidence / "Tests.xcresult"
     failure = None
     try:
@@ -301,7 +301,7 @@ def test(root, evidence, lane):
             "-default-test-execution-time-allowance", str(time_allowance),
             "-maximum-test-execution-time-allowance", str(time_allowance + 120),
             "-collect-test-diagnostics", "never",
-            *(f"-only-testing:{test}" for test in selected), timeout=3300, log=evidence / "tests.log",
+            *(f"-only-testing:{test}" for test in selected), timeout=4800, log=evidence / "tests.log",
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
         failure = error

@@ -1,0 +1,47 @@
+name: Kept 25 day-edit verification
+on:
+  push:
+    branches: [qa/kept-25-day-edit]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  additional:
+    name: Recheck ${{ matrix.name }} on build 25
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [day-edit, habit-logging]
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49914635060
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Run all planned tests for the selected simulator
+        env:
+          SHARD: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/simulator-products"
+          tar -xzf simulator-products.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-${{ matrix.name }}-25
+          path: ${{ runner.temp }}/evidence
+          retention-days: 3
