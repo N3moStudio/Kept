@@ -73,10 +73,12 @@ def simulator_destination(family, evidence, profile="standard"):
         reverse=profile != "compact",
     )
     for runtime in ios:
+        if not re.fullmatch(r".*\.iOS-\d+-\d+(?:-\d+)?", runtime):
+            continue
         if int(runtime.split(".iOS-")[1].split("-")[0]) < 18:
             continue
         candidates = [device for device in runtimes[runtime] if device["name"].startswith(family)
-                      and device.get("isAvailable", True)]
+                      and "Duo" not in device["name"] and device.get("isAvailable", True)]
         if candidates:
             preferred = "iPhone 17 Pro" if family == "iPhone" else "iPad Air"
             if profile == "compact":

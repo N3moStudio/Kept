@@ -1,4 +1,4 @@
-name: Kept 25 widgets verification
+name: Kept 25 widget timeline verification
 on:
   push:
     branches: [qa/kept-25-widgets]
@@ -6,41 +6,23 @@ permissions:
   contents: read
   actions: read
 jobs:
-  additional:
-    name: Recheck ${{ matrix.name }} on build 25
-    strategy:
-      fail-fast: false
-      matrix:
-        name: [home-widgets]
+  widgets:
+    name: Verify selected and unselected habits on three Home Screen widgets
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Select Xcode
-        run: |
-          xcodebuild -version
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49914635060
-          name: simulator-test-products
-          path: ${{ runner.temp }}/simulator-products
-      - name: Run all planned tests for the selected simulator
-        env:
-          SHARD: ${{ matrix.name }}
+      - name: Allow for the initial WidgetKit timeline to arrive and test all three sizes
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/simulator-products"
-          tar -xzf simulator-products.tar.gz
-          cd "$GITHUB_WORKSPACE"
-          xcrun simctl list runtimes
-          lipo -archs "$RUNNER_TEMP"/simulator-products/Products/*-iphonesimulator/Kept.app/Kept
-          python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+          xcodebuild -version
+          python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DD" "$RUNNER_TEMP/plan"
+          python3 Scripts/simulator-regression.py home-widgets "$RUNNER_TEMP/DD/Build" "$RUNNER_TEMP/evidence"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verify-${{ matrix.name }}-25
+          name: Kept-25-widget-timelines
           path: ${{ runner.temp }}/evidence
           retention-days: 3

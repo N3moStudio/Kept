@@ -108,7 +108,7 @@ final class HomeScreenWidgetTests: KeptUITestCase {
 
         let configured = try placedTile(family)
         XCTAssertTrue(
-            waitFor(configured, toHide: unpicked, timeout: 30),
+            waitFor(configured, toHide: unpicked, timeout: 90),
             "The \(family) widget still shows “\(unpicked)” — it ignored its pick."
         )
         let names = habitNames(on: configured)
@@ -288,12 +288,13 @@ final class HomeScreenWidgetTests: KeptUITestCase {
     }
 
     @MainActor
-    private func waitFor(_ tile: XCUIElement, toShow name: String, timeout: TimeInterval = 15) -> Bool {
+    private func waitFor(_ tile: XCUIElement, toShow name: String, timeout: TimeInterval = 90) -> Bool {
         let deadline = Date.now.addingTimeInterval(timeout)
         repeat {
             if habitNames(on: tile).contains(name) { return true }
             sleep(1)
         } while Date.now < deadline
+        print("Observed labels on unconfigured widget:", habitNames(on: tile))
         return false
     }
 
@@ -301,7 +302,8 @@ final class HomeScreenWidgetTests: KeptUITestCase {
     private func waitFor(_ tile: XCUIElement, toHide name: String, timeout: TimeInterval) -> Bool {
         let deadline = Date.now.addingTimeInterval(timeout)
         repeat {
-            if !habitNames(on: tile).contains(name) { return true }
+            let shown = habitNames(on: tile)
+            if !shown.contains(name) && picks.allSatisfy(shown.contains) { return true }
             sleep(1)
         } while Date.now < deadline
         return false
