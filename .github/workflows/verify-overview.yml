@@ -1,4 +1,4 @@
-name: Kept 25 empty Overview day verification
+name: Kept 26 Overview counter regression
 on:
   push:
     branches: [qa/kept-25-overview]
@@ -7,24 +7,51 @@ permissions:
   actions: read
 jobs:
   overview:
-    name: Open empty days in Overview, step counters and log values
+    name: Repeat removal and restoration of the earliest count three times
     runs-on: macos-26
     timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build test products and exercise the full habit logging suite
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49954099526
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Exercise the unchanged build 26 test three times
         run: |
           set -euo pipefail
           if [ -d /Applications/Xcode_26.6.app ]; then
             sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
           fi
-          python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DD" "$RUNNER_TEMP/plan"
-          python3 Scripts/simulator-regression.py habit-logging "$RUNNER_TEMP/DD/Build" "$RUNNER_TEMP/evidence"
+          cd "$RUNNER_TEMP/simulator-products"
+          tar -xzf simulator-products.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import runpy, json, os
+          from pathlib import Path
+          harness = runpy.run_path("Scripts/simulator-regression.py")
+          root = Path(os.environ['RUNNER_TEMP']) / 'simulator-products'
+          evidence = root.parent / 'results'
+          evidence.mkdir()
+          test = "KeptUITests/PreStartDayTests/testSteppingTheEarliestDayToZeroKeepsTheOverviewPopoverOpen"
+          assert test in json.loads((root / 'test-plan.json').read_text())['shards']['habit-logging']
+          udid = harness['simulator_destination']("iPhone",evidence)
+          harness['prepare_ui_simulator'](root,evidence,udid,False)
+          command = harness['test_command'](root,udid)
+          for n in range(1,4):
+              folder = evidence / str(n)
+              folder.mkdir()
+              result = folder / 'Tests.xcresult'
+              harness['run'](*command, '-only-testing:' + test, '-resultBundlePath', str(result),
+                             '-collect-test-diagnostics', 'never', timeout=1100, log=folder/'tests.log')
+              harness['write_summary'](folder, result, 'restore-' + str(n), 1)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Overview-hit-tests-25
-          path: ${{ runner.temp }}/evidence
+          name: Kept-26-Earliest-Day
+          path: ${{ runner.temp }}/results
           retention-days: 3
