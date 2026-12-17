@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [appearance-light]
+        name: [completion-history]
     runs-on: macos-26
     timeout-minutes: 120
     steps:
