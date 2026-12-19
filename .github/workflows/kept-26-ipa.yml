@@ -1,0 +1,36 @@
+name: Kept 1.0.15 build 26 IPA
+on:
+  push:
+    branches: [qa/kept-26-ipa]
+    paths: ['.github/workflows/kept-26-ipa.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Build and verify Kept 26 for iPhone and iPad
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: 4400b41d80636908ef59fbed139f679fc71bf9f0
+          persist-credentials: false
+      - name: Build unsigned device app and verify app and widget
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          bash Scripts/package-personal.sh
+          file=Kept-1.0.15-build-26.ipa
+          cp .build-personal-*/"$file" "$RUNNER_TEMP/$file"
+          shasum -a 256 "$RUNNER_TEMP/$file"
+      - name: Upload the verified unsigned IPA directly
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/Kept-1.0.15-build-26.ipa
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
