@@ -1,0 +1,40 @@
+name: Kept 26 timer input and relaunch checks
+on:
+  push:
+    branches: [qa/kept-26-timer-focus]
+    paths: ['KeptUITests/**', '.github/workflows/timer-focus.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  timers:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build for the iPhone simulator
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DerivedData" "$RUNNER_TEMP/prep"
+      - name: Check timer entry, persistence, correction and discard
+        run: |
+          python3 - "$RUNNER_TEMP/DerivedData/Build/test-plan.json" <<'PY'
+          import json, pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          plan = json.loads(path.read_text())
+          shards = plan["shards"]
+          extra = [case for case in shards["habit-logging"] if "/LogValueSheetTests/" in case]
+          assert len(extra) == 2 and len(shards["timers"]) == 2
+          shards["timers"].extend(extra)
+          path.write_text(json.dumps(plan))
+          PY
+          python3 Scripts/simulator-regression.py timers "$RUNNER_TEMP/DerivedData/Build" "$RUNNER_TEMP/results"

@@ -12,7 +12,11 @@ final class HabitTimerUITests: KeptUITestCase {
         initial.buttons[AccessibilityID.HabitDetail.logSessionButton].tap()
         let manual = initial.textFields[AccessibilityID.LogSheet.timerField]
         XCTAssertTrue(manual.waitForExistence(timeout: 10))
-        replacePrefill(in: manual, with: "5")
+        // On iOS 27 a second tap collapses the selection and appends 5 to 30.
+        XCTAssertEqual(manual.value as? String, "30")
+        focusIfNeeded(manual, in: initial)
+        manual.typeText("5")
+        XCTAssertEqual(manual.value as? String, "5")
         initial.buttons[AccessibilityID.LogSheet.saveButton].tap()
         XCTAssertTrue(manual.waitForNonExistence(timeout: 5))
 
@@ -47,8 +51,8 @@ final class HabitTimerUITests: KeptUITestCase {
         let review = reviewing.buttons[AccessibilityID.HabitTimer.review]
         XCTAssertTrue(review.waitForExistence(timeout: 5), "The stopped session should still be available to review.")
         review.tap()
-        replacePrefill(in: reviewing.textFields[AccessibilityID.HabitTimer.minutes], with: "2")
-        replacePrefill(in: reviewing.textFields[AccessibilityID.HabitTimer.seconds], with: "0")
+        replaceReviewPrefill(in: reviewing.textFields[AccessibilityID.HabitTimer.minutes], with: "2")
+        replaceReviewPrefill(in: reviewing.textFields[AccessibilityID.HabitTimer.seconds], with: "0")
         let save = reviewing.buttons[AccessibilityID.HabitTimer.save]
         XCTAssertTrue(save.isEnabled)
         save.tap()
@@ -93,8 +97,10 @@ final class HabitTimerUITests: KeptUITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
     }
 
+    // Review has two fields with autofocus disabled. Each needs its own
+    // first tap, even when the keyboard is visible for the other field.
     @MainActor
-    private func replacePrefill(in field: XCUIElement, with text: String) {
+    private func replaceReviewPrefill(in field: XCUIElement, with text: String) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         if (field.value as? String) != text {
             field.tap()

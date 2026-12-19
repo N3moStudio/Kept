@@ -117,14 +117,6 @@ final class LogValueSheetTests: KeptUITestCase {
 
     // MARK: - Driving
 
-    /// iOS 26.5 requires the user's first tap; newer releases autofocus.
-    /// Do not manually select the text: replacement remains under test.
-    @MainActor
-    private func focusIfNeeded(_ field: XCUIElement, in app: XCUIApplication) {
-        if !app.keyboards.firstMatch.exists { field.tap() }
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-    }
-
     /// Back from the detail that `openHabitDetail` left on screen.
     @MainActor
     private func popToToday(in app: XCUIApplication) {

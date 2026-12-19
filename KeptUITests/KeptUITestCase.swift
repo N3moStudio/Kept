@@ -427,6 +427,14 @@ class KeptUITestCase: XCTestCase {
         )
     }
 
+    /// iOS 26.5 requires the user's first tap; newer releases autofocus.
+    /// Do not manually select the text: replacement remains under test.
+    @MainActor
+    func focusIfNeeded(_ field: XCUIElement, in app: XCUIApplication) {
+        if !app.keyboards.firstMatch.exists { field.tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    }
+
     // MARK: - Creating a habit
 
     /// Creates a daily yes/no habit — the sheet's defaults — with the
