@@ -33,31 +33,7 @@ struct RecentlyDeletedView: View {
                 }
                 ForEach(visible) { item in
                     if selecting {
-                        Button { toggle(item.id) } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: selected.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(Color.keptAccent)
-                                    .frame(width: 44, height: 52).contentShape(Rectangle())
-                                    .highPriorityGesture(SelectionHoldGesture(minimumDuration: 0) { state, location in
-                                        updateSelection(from: item.id, state: state, location: location)
-                                    })
-                                    .accessibilityHidden(true)
-                                label(item)
-                            }.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .gesture(SelectionHoldGesture { state, location in
-                            updateSelection(from: item.id, state: state, location: location)
-                        })
-                        .onGeometryChange(for: CGRect.self) { geometry in
-                            geometry.frame(in: .global)
-                        } action: { frame in rowFrames[item.id] = frame }
-                        .onDisappear { rowFrames.removeValue(forKey: item.id) }
-                        .accessibilityHint("Drag across the circles to select several items.")
-                        .accessibilityValue(selected.contains(item.id) ? "Selected" : "Not selected")
-                        .accessibilityAddTraits(selected.contains(item.id) ? .isSelected : [])
-                        .accessibilityIdentifier("trash.select.\(item.id)")
+                        selectionRow(item)
                     } else {
                         VStack(alignment: .leading, spacing: 6) {
                             label(item)
@@ -141,6 +117,39 @@ struct RecentlyDeletedView: View {
         } message: { Text(error ?? "") }
     }
 
+
+    private func selectionCircle(_ id: UUID) -> some View {
+        Image(systemName: selected.contains(id) ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(Color.keptAccent)
+            .frame(width: 44, height: 52)
+            .contentShape(Rectangle())
+            .gesture(SelectionHoldGesture(minimumDuration: 0) { state, location in
+                updateSelection(from: id, state: state, location: location)
+            })
+            .accessibilityHidden(true)
+    }
+
+    private func selectionRow(_ item: RecentlyDeletedRecord) -> some View {
+        Button { toggle(item.id) } label: {
+            HStack(spacing: 4) {
+                selectionCircle(item.id)
+                label(item)
+            }.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .gesture(SelectionHoldGesture { state, location in
+            updateSelection(from: item.id, state: state, location: location)
+        })
+        .onGeometryChange(for: CGRect.self) { geometry in
+            geometry.frame(in: .global)
+        } action: { frame in rowFrames[item.id] = frame }
+        .onDisappear { rowFrames.removeValue(forKey: item.id) }
+        .accessibilityHint("Drag across the circles to select several items.")
+        .accessibilityValue(selected.contains(item.id) ? "Selected" : "Not selected")
+        .accessibilityAddTraits(selected.contains(item.id) ? .isSelected : [])
+        .accessibilityIdentifier("trash.select.\(item.id)")
+    }
 
     private func updateSelection(from anchor: UUID, state: UIGestureRecognizer.State, location: CGPoint) {
         #if DEBUG
