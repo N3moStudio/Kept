@@ -1,0 +1,42 @@
+name: Build 30 · iphone-recheck
+on:
+  push:
+    branches: [qa/kept-30-iphone-recheck]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [archive, personal-editor]
+    runs-on: xcode-27
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: c9c607652ccff0a49a218a4ba4192d456ff8e9e1
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50755687571
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Recheck the original simulator app and unchanged tests
+        env:
+          SHARD: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          tar -xzf "$RUNNER_TEMP/simulator-products/simulator-products.tar.gz" -C "$RUNNER_TEMP/simulator-products"
+          python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-journey-results-${{ matrix.name }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 4
