@@ -25,7 +25,7 @@ struct SettingsView: View {
                         SettingsRow(title: "Day & week", symbol: "calendar")
                     }.accessibilityIdentifier("settings.calendar")
                     NavigationLink { VacationModeView() } label: {
-                        SettingsRow(title: "Vacation mode", symbol: "beach.umbrella")
+                        BreakStudyLabel()
                     }.accessibilityIdentifier("settings.vacation")
                     NavigationLink { NotificationSettingsView() } label: {
                         SettingsRow(title: "Notifications", symbol: "bell")

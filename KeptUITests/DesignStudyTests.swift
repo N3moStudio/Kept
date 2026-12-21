@@ -56,4 +56,45 @@ final class DesignStudyTests: KeptUITestCase {
             review("neutral")
         }
     }
+
+    @MainActor func testQuick() { vacation("quick") }
+    @MainActor func testDates() { vacation("dates") }
+    @MainActor func testTiles() { vacation("tiles") }
+    @MainActor func testGuided() { vacation("guided") }
+
+    @MainActor private func vacation(_ layout: String) {
+        executionTimeAllowance = 900
+        let app = launchApp(seedProduction: true, locale: "en_US", seedForScreenshots: true, habitTheme: "kado", seedTimeSince: true, study: layout)
+        func shot(_ name: String) {
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+            capture(app, "study-" + name)
+        }
+        func tap(_ name: String) {
+            let button = app.buttons[name].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 18), name)
+            if !button.isHittable { app.swipeUp(velocity: .slow) }
+            button.tap()
+        }
+        waitForTodayRows(in: app)
+        tapTab(.settings, in: app)
+        shot("idle")
+        tap("settings.vacation")
+        shot("start")
+        for index in [1, 2, 3] { tap("break.habit.\(index)") }
+        if layout == "guided" {
+            shot("choose")
+            tap("break.next")
+        }
+        tap("break.days.3")
+        shot("setup")
+        tap("break.pause")
+        XCTAssertTrue(app.buttons["break.resume"].firstMatch.waitForExistence(timeout: 18))
+        shot("active")
+        goBack(in: app)
+        shot("status")
+        tap("settings.vacation")
+        tap("break.resume")
+        XCTAssertTrue(app.buttons["break.habit.1"].firstMatch.waitForExistence(timeout: 18))
+        XCTAssertFalse(app.buttons["break.resume"].exists)
+    }
 }

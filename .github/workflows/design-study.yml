@@ -1,4 +1,4 @@
-name: Compare Kept on iPhone
+name: Compare Kept vacation options on iPhone
 on:
   push:
     branches: [qa/kept-design-review]
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        study: [Grid, Rings, Days, Comparison]
+        study: [Quick, Dates, Tiles, Guided]
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -53,7 +53,7 @@ jobs:
                       if source.suffix.lower()==".png" and source.resolve().parent==root.resolve():
                           print(name)
                           shutil.copyfile(source,dst/(m[1]+".png"))
-          assert len(list(dst.glob("*.png"))) >= 9
+          assert len(list(dst.glob("*.png"))) >= 5
           PY
       - uses: actions/upload-artifact@v4
         if: always()
