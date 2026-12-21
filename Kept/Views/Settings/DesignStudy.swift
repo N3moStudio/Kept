@@ -9,9 +9,16 @@ enum DesignStudy: String {
         Self(rawValue: ProcessInfo.processInfo.environment["KEPT_STUDY"] ?? "") ?? .grid
     }
 
+    // Preserve earlier comparison screens when their original studies are requested.
+    static var splitDates: Bool {
+        let study = ProcessInfo.processInfo.environment["KEPT_STUDY"] ?? "split"
+        return study.hasPrefix("split")
+    }
+    static var week: Self { splitDates ? .comparison : current }
+
     static var sampleDate: Date {
         guard ProcessInfo.processInfo.environment["KEPT_STUDY"] != nil else { return .now }
-        return Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 9, minute: 41)) ?? .now
+        return Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: Int(ProcessInfo.processInfo.environment["KEPT_DAY"] ?? "") ?? 19, hour: 9, minute: 41)) ?? .now
     }
     static func trackerIcon(_ name: String) -> String {
         name.localizedCaseInsensitiveContains("scroll") ? "moon.stars.fill" : "hand.raised.fill"

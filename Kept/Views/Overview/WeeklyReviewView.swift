@@ -43,7 +43,7 @@ struct WeekEntryStudy: View {
     let review: WeeklyReview
     @Environment(\.habitTheme) private var theme
     @Environment(\.calendar) private var calendar
-    private var style: DesignStudy { DesignStudy.current }
+    private var style: DesignStudy { DesignStudy.week }
     var body: some View {
         HStack(spacing: 14) {
             if style == .days {
@@ -120,7 +120,7 @@ struct WeeklyReviewView: View {
     @Query(sort: \HabitRecord.sortOrder) private var habitRecords: [HabitRecord]
     @Query(sort: \TimeSinceRecord.startedAt) private var trackerRecords: [TimeSinceRecord]
     @State private var focusedDay: Date?
-    private var style: DesignStudy { DesignStudy.current }
+    private var style: DesignStudy { DesignStudy.week }
     private var surface: Color { Color.keptBackgroundSecondary }
     private var secondary: Color { Color.keptForegroundSecondary }
 

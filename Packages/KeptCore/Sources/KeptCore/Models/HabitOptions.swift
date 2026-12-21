@@ -24,6 +24,8 @@ public struct HabitVacation: Hashable, Codable, Sendable {
         return civil.date(from: DateComponents(year: day / 10000, month: day / 100 % 100, day: day % 100))
     }
 
+    public func startDate(calendar: Calendar) -> Date? { Self.date(startDay, calendar) }
+
     public func endDate(calendar: Calendar) -> Date? { Self.date(endDay, calendar) }
 
     public func contains(_ day: Date, calendar: Calendar) -> Bool {

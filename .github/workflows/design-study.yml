@@ -1,4 +1,4 @@
-name: Compare Kept vacation options on iPhone
+name: Kept per-habit vacation dates on iPhone
 on:
   push:
     branches: [qa/kept-design-review]
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        study: [Quick, Dates, Tiles, Guided]
+        study: [Split, Scheduled, Together]
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -31,7 +31,7 @@ jobs:
           xcodebuild test -project Kept.xcodeproj -scheme Kept -configuration Debug \
             -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/Study.xcresult" -collect-test-diagnostics never \
-            -only-testing:"KeptUITests/DesignStudyTests/test$STUDY" \
+            -only-testing:"KeptUITests/VacationPlanStudyTests/test$STUDY" \
             > "$RUNNER_TEMP/Study.log" 2>&1 || { grep -m 20 'error:' "$RUNNER_TEMP/Study.log" || true; tail -50 "$RUNNER_TEMP/Study.log"; exit 1; }
           tail -20 "$RUNNER_TEMP/Study.log"
       - name: Collect original screenshots only
