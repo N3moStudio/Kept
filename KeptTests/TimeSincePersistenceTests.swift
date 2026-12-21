@@ -137,6 +137,28 @@ struct TimeSincePersistenceTests {
         }
     }
 
+    @Test("Import restores position zero and clears newer vacations from a matching habit")
+    func restoreFirstPosition() throws {
+        let container = try memoryStore()
+        let habit = HabitRecord(name: "First", sortOrder: 0)
+        container.mainContext.insert(habit)
+        try container.mainContext.save()
+        let export = DefaultBackupExporter()
+        let original = try export.export(from: container.mainContext)
+        let importer = DefaultBackupImporter()
+        let json = try importer.parse(data: export.encode(original))
+        let csv = try CSVBackupCoder().decode(CSVBackupCoder().encode(original))
+        for document in [json, csv] {
+            habit.sortOrder = 2
+            habit.options = HabitOptions(vacations: [HabitVacation(start: start, end: start, calendar: .current)])
+            try container.mainContext.save()
+            try importer.apply(document, to: container.mainContext)
+            let row = try #require(ModelContext(container).fetch(FetchDescriptor<HabitRecord>()).first)
+            #expect(row.sortOrder == 0)
+            #expect(row.options.vacations.isEmpty)
+        }
+    }
+
     @Test("Old JSON without trackers remains readable")
     func legacyBackup() throws {
         let json = #"{"formatVersion":1,"exportedAt":"2023-11-14T22:13:20Z","appVersion":"1.14","habits":[]}"#

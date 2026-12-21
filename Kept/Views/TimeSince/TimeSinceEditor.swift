@@ -26,8 +26,11 @@ struct TimeSinceEditor: View {
                         .onSubmit(save)
                         .accessibilityIdentifier("timeSince.name")
                 } footer: {
-                    Text("Starts now, or choose a date and time below.")
+                    if tracker == nil {
+                        Text("Choose a different start date to track a past or future event.")
+                    }
                 }
+                .listRowBackground(Color.keptBackgroundSecondary)
                 Section {
                     DisclosureGroup {
                         HabitIconPicker(selection: $icon, tint: color, symbols: TimeSinceTracker.symbols)
@@ -49,9 +52,9 @@ struct TimeSinceEditor: View {
                         Text("The start must be before your first logged reset.")
                     }
                 }
+                .listRowBackground(Color.keptBackgroundSecondary)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.keptBackground)
+            .keptSettingsPage()
             .navigationTitle(tracker == nil ? "New tracker" : "Edit tracker")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

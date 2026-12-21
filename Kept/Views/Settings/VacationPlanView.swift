@@ -139,7 +139,9 @@ struct VacationPlanView: View {
                 }
                 editing = nil
             }
-            .presentationDetents([.height(420), .large])
+            .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [
+                .height(item.existing != nil && item.dates.start <= today ? 315 : 420), .large
+            ])
             .presentationDragIndicator(.visible)
         }
         .alert("Your change wasn’t saved. Try again.", isPresented: $saveFailed) {
@@ -348,8 +350,20 @@ struct VacationPlanView: View {
     private func action(_ text: String, id: String, enabled: Bool = true, task: @escaping () -> Void) -> some View {
         Button(action: task) {
             Text(text).font(.headline).frame(maxWidth: .infinity, minHeight: 51)
-                .foregroundStyle(Color.keptBackground).background(tint, in: Capsule())
-        }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.6).accessibilityIdentifier(id)
+        }
+        .buttonStyle(PlanActionStyle(enabled: enabled))
+        .disabled(!enabled)
+        .accessibilityIdentifier(id)
+    }
+
+    private struct PlanActionStyle: ButtonStyle {
+        let enabled: Bool
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .foregroundStyle(enabled ? Color.keptBackground : Color.keptForegroundSecondary)
+                .background(enabled ? Color.keptAccent : Color.keptBackgroundSecondary, in: Capsule())
+                .opacity(configuration.isPressed ? 0.8 : 1)
+        }
     }
 
     private func clearDraft() {
@@ -424,24 +438,27 @@ private struct BreakEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 10) {
-                Image(systemName: item.habit.icon).foregroundStyle(item.habit.color.color(in: theme))
-                Text(item.habit.name).font(.title2.bold())
-                Spacer()
-                Button("Cancel") { dismiss() }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 10) {
+                    Image(systemName: item.habit.icon).foregroundStyle(item.habit.color.color(in: theme))
+                    Text(item.habit.name).font(.title2.bold())
+                    Spacer()
+                    Button("Cancel") { dismiss() }
+                }
+                BreakDateControls(dates: $draft, today: today,
+                                  lockedStart: item.existing != nil && item.dates.start <= today)
+                Button {
+                    save(draft)
+                } label: {
+                    Text(item.existing == nil ? "Done" : "Save changes").font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .foregroundStyle(Color.keptBackground).background(Color.keptAccent, in: Capsule())
+                }.buttonStyle(.plain).accessibilityIdentifier("plan.done")
             }
-            BreakDateControls(dates: $draft, today: today,
-                              lockedStart: item.existing != nil && item.dates.start <= today)
-            Button {
-                save(draft)
-            } label: {
-                Text(item.existing == nil ? "Done" : "Save changes").font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .foregroundStyle(Color.keptBackground).background(Color.keptAccent, in: Capsule())
-            }.buttonStyle(.plain).accessibilityIdentifier("plan.done")
+            .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 12)
         }
-        .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 12)
+        .scrollBounceBehavior(.basedOnSize)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color.keptBackground.ignoresSafeArea()).tint(Color.keptAccent)
     }
@@ -449,6 +466,7 @@ private struct BreakEditor: View {
 
 private struct BreakDateControls: View {
     @Environment(\.calendar) private var calendar
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var dates: BreakDates
     let today: Date
     let lockedStart: Bool
@@ -476,7 +494,8 @@ private struct BreakDateControls: View {
             DatePicker("Resume on", selection: Binding(get: { dates.back }, set: { dates.back = $0 }),
                        in: add(1, to: max(today, dates.start))..., displayedComponents: .date)
             if !lockedStart {
-                HStack(spacing: 6) {
+                let columns = typeSize.isAccessibilitySize ? 1 : (typeSize >= .xxLarge ? 2 : 4)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
                     ForEach([1, 3, 5, 7], id: \.self) { days in
                         let active = length == days
                         Button {

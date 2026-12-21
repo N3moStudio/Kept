@@ -1,7 +1,7 @@
 name: Simulator regression
 on:
   push:
-    branches: [kept/build-27]
+    branches: [kept/build-28]
     paths-ignore: ['site/**', 'docs/**', 'README.md', 'CONTRIBUTING.md']
   workflow_dispatch:
 
@@ -73,13 +73,13 @@ jobs:
         run: bash Scripts/package-personal.sh
       - name: Check the IPA checksum
         run: |
-          file=Kept-1.0.16-build-27.ipa
+          file=Kept-1.0.16-build-28.ipa
           cp .build-personal-*/"$file" "$RUNNER_TEMP/$file"
           shasum -a 256 "$RUNNER_TEMP/$file"
       - name: Upload the verified unsigned IPA directly
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ runner.temp }}/Kept-1.0.16-build-27.ipa
+          path: ${{ runner.temp }}/Kept-1.0.16-build-28.ipa
           archive: false
           if-no-files-found: error
           retention-days: 90
@@ -156,6 +156,18 @@ jobs:
             python3 "$GITHUB_WORKSPACE/Scripts/export-screens.py"
           fi
       - uses: actions/upload-artifact@v4
+        if: always() && matrix.name != 'unit'
+        with:
+          name: screens-${{ matrix.name }}
+          path: ${{ runner.temp }}/preview/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Verify Today history colors above the tab bar
+        if: always() && matrix.name == 'appearance-dark'
+        run: |
+          test -s "$RUNNER_TEMP/preview/dark-cards-today.png"
+          swift -O Scripts/check-dark-cards.swift "$RUNNER_TEMP/preview/dark-cards-today.png"
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: app-journey-results-${{ matrix.name }}
@@ -198,7 +210,7 @@ jobs:
       fail-fast: false
       matrix:
         name: [unit, ipad]
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 115
     steps:
       - uses: actions/checkout@v5

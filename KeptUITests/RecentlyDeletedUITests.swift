@@ -40,7 +40,13 @@ final class RecentlyDeletedUITests: KeptUITestCase {
         swipeRestore.tap()
         XCTAssertTrue(elements(withIdentifierPrefix: "trash.empty", in: app).firstMatch.waitForExistence(timeout: 5))
         tapTab(.today, in: app)
-        XCTAssertTrue(todayRow(id, in: app).waitForExistence(timeout: 5))
+        waitForTodayRows(in: app)
+        // Equal sort positions can put a restored fixture below the first screen.
+        // Verify its original identity even if SwiftUI has not built that card yet.
+        let restored = todayRow(id, in: app)
+        scrollTo(restored, in: app)
+        XCTAssertTrue(restored.waitForExistence(timeout: 5))
+        capture(app, "restored-habit")
     }
 
     @MainActor

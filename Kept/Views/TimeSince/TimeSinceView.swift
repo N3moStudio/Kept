@@ -5,6 +5,7 @@ import KeptCore
 struct TimeSinceView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.habitTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Query(sort: \TimeSinceRecord.startedAt) private var records: [TimeSinceRecord]
@@ -78,6 +79,7 @@ struct TimeSinceView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .firstTextBaseline) {
                             Image(systemName: tracker.displayIcon)
+                                .font(.system(size: 17, weight: .medium))
                                 .foregroundStyle(tracker.color.color(in: theme))
                                 .frame(width: 32, height: 32)
                                 .background(tracker.color.color(in: theme).opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
@@ -96,7 +98,16 @@ struct TimeSinceView: View {
                 .padding(.trailing, 44)
                 .accessibilityIdentifier("timeSince.detail.\(tracker.id)")
                 HStack {
-                    Button("Log a reset", systemImage: "arrow.counterclockwise") { reset(tracker.id) }
+                    Button { reset(tracker.id) } label: {
+                        if typeSize.isAccessibilitySize {
+                            Text("Log a reset")
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            Label("Log a reset", systemImage: "arrow.counterclockwise")
+                                .foregroundStyle(tracker.color.onTint(in: theme))
+                        }
+                    }
                         .buttonStyle(.bordered).tint(tracker.color.color(in: theme))
                         .frame(minHeight: 44)
                         .accessibilityHint("Records an occurrence and starts counting again. You can undo it.")

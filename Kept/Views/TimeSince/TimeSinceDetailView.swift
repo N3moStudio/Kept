@@ -4,6 +4,7 @@ import KeptCore
 
 struct TimeSinceDetailView: View {
     let trackerID: UUID
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.habitTheme) private var theme
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -37,7 +38,7 @@ struct TimeSinceDetailView: View {
                             VStack(alignment: .leading, spacing: 16) {
                                 HStack(spacing: 12) {
                                     let tint = value.color.color(in: theme)
-                                    Image(systemName: value.displayIcon).foregroundStyle(tint)
+                                    Image(systemName: value.displayIcon).font(.system(size: 19, weight: .medium)).foregroundStyle(tint)
                                         .frame(width: 36, height: 36)
                                         .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
                                         .accessibilityHidden(true)
@@ -183,20 +184,38 @@ struct TimeSinceDetailView: View {
     @ViewBuilder
     private func resetActions(_ value: TimeSinceTracker, now: Date) -> some View {
         Button(action: reset) {
-            Label("Log a reset", systemImage: "arrow.counterclockwise")
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .fixedSize(horizontal: false, vertical: true)
+            if typeSize.isAccessibilitySize {
+                Text("Log a reset")
+            } else {
+                Label("Log a reset", systemImage: "arrow.counterclockwise")
+            }
         }
-            .buttonStyle(.bordered)
+            .buttonStyle(ResetButtonStyle())
             .accessibilityIdentifier("timeSince.detail.reset")
             .disabled(now < value.currentStart)
         Button { undoAction = nil; sheet = .previousReset } label: {
             Text("Log a previous reset")
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .fixedSize(horizontal: false, vertical: true)
         }
-            .buttonStyle(.bordered)
+            .buttonStyle(ResetButtonStyle())
             .accessibilityIdentifier("timeSince.detail.previous")
+    }
+
+    private struct ResetButtonStyle: ButtonStyle {
+        @Environment(\.isEnabled) private var enabled
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .lineLimit(nil)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 10)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .foregroundStyle(Color.keptAccent)
+                .background(Color.keptAccent.opacity(configuration.isPressed ? 0.28 : 0.15),
+                            in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .opacity(enabled ? 1 : 0.5)
+                .contentShape(Rectangle())
+        }
     }
 
     private func recordPreviousReset(at date: Date) throws {

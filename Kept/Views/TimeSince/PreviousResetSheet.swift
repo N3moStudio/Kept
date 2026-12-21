@@ -26,12 +26,12 @@ struct PreviousResetSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.keptBackground)
-            .navigationTitle("Log a previous reset")
+            .navigationTitle("Previous reset")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Log reset") {
+                    Button("Save") {
                         do { try onSave(date); dismiss() }
                         catch TimeSinceError.resetMustBeInPast { error = "Choose a time that has already happened." }
                         catch TimeSinceError.duplicateReset { error = "A reset is already recorded at this time." }

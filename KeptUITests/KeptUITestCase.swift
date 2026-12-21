@@ -364,21 +364,18 @@ class KeptUITestCase: XCTestCase {
     @MainActor
     func tapTodayRowDetail(_ row: XCUIElement, in app: XCUIApplication) {
         scrollTo(row, in: app)
+        // On a compact card the top of the row can still be hittable while
+        // the center is behind the floating tabs. An iPad's tabs are at the top.
+        let tabs = app.tabBars.firstMatch
+        if tabs.exists, tabs.frame.minY > app.frame.midY, row.frame.maxY > tabs.frame.minY {
+            scrollClearOfTabBar(row, in: app)
+        }
+        XCTAssertTrue(row.isHittable)
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.5)).tap()
     }
 
-    /// Pushes Today rows in turn until the detail shows the button with
-    /// `marker`, stays there, and returns the habit's id — read off the
-    /// row's identifier before the push, since that is the only place
-    /// the suite can learn it.
-    ///
-    /// Today rows are keyed by a `UUID` the seed draws fresh each run,
-    /// so a habit can't be addressed by identifier from the list. Each
-    /// row is pushed and asked what it is; the seed has one habit of
-    /// each type among a handful, so this is a few pushes at most. The
-    /// id is what lets a later screen address the same habit — the
-    /// Overview matrix keys its cells by it, and its row order is not
-    /// something a test can rely on.
+    /// The English test fixtures have one timer and one counter. Identify the
+    /// intended card by its accessible type, independent of the seed's order.
     @MainActor
     @discardableResult
     func openHabitDetail(
@@ -387,25 +384,17 @@ class KeptUITestCase: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> UUID? {
-        let rows = todayRows(in: app)
-        let scoreCard = app.buttons[AccessibilityID.HabitDetail.scoreCard]
-        let markerButton = app.buttons[marker]
-        for index in 0..<rows.count {
-            let row = rows.element(boundBy: index)
-            let habitID = UUID(uuidString: String(row.identifier.dropFirst("today.row.".count)))
-            tapTodayRowDetail(row, in: app)
-            XCTAssertTrue(
-                scoreCard.waitForExistence(timeout: 10),
-                "Tapping a Today row should push its detail.",
-                file: file, line: line
-            )
-            if markerButton.waitForExistence(timeout: 2) {
-                return habitID
-            }
-            leaveHabitDetail(in: app, file: file, line: line)
-        }
-        XCTFail("No Today row pushed a detail showing \(marker).", file: file, line: line)
-        return nil
+        let kind = marker == AccessibilityID.HabitDetail.logSessionButton ? ", timer," : ", counter,"
+        let row = todayRows(in: app).matching(NSPredicate(format: "label CONTAINS[c] %@", kind)).firstMatch
+        scrollTo(row, in: app, file: file, line: line)
+        guard row.exists else { return nil }
+        let id = UUID(uuidString: String(row.identifier.dropFirst("today.row.".count)))
+        tapTodayRowDetail(row, in: app)
+        XCTAssertTrue(app.buttons[AccessibilityID.HabitDetail.scoreCard].waitForExistence(timeout: 10),
+                      "The Today card should open its detail.", file: file, line: line)
+        XCTAssertTrue(app.buttons[marker].waitForExistence(timeout: 10),
+                      "The opened habit must have the requested control.", file: file, line: line)
+        return id
     }
 
     /// Goes from a habit's detail back to the Today list.

@@ -1,17 +1,17 @@
 import XCTest
 
 final class ThemeScreensTests: KeptUITestCase {
-    @MainActor func testKept() { shoot("grid", theme: "kado") }
-    @MainActor func testTide() { shoot("rings", theme: "tide") }
-    @MainActor func testIris() { shoot("days", theme: "iris") }
-    @MainActor func testEmber() { shoot("comparison", theme: "ember") }
+    @MainActor func testKept() { shoot("kept", theme: "kado") }
+    @MainActor func testTide() { shoot("tide", theme: "tide") }
+    @MainActor func testIris() { shoot("iris", theme: "iris") }
+    @MainActor func testEmber() { shoot("ember", theme: "ember") }
 
     @MainActor private func shoot(_ style: String, theme: String) {
         executionTimeAllowance = 900
         let app = launchApp(seedProduction: true, locale: "en_US", seedForScreenshots: true, habitTheme: theme, seedTimeSince: true, study: style)
         func shot(_ key: String) {
             RunLoop.current.run(until: Date().addingTimeInterval(1.3))
-            capture(app, "study-" + key)
+            capture(app, style + "-" + key)
         }
         func review(_ prefix: String) {
             tapTab(.overview, in: app)

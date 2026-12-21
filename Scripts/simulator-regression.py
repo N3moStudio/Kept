@@ -25,7 +25,7 @@ PHONE_CLASSES = {
     "review-report": {"ReviewReportUITests"},
     "timers": {"HabitTimerUITests"},
     "archive": {"ArchivedHabitsTests"},
-    "completion-history": {"CompletionHistoryTests"},
+    "completion-history": {"CompletionHistoryTests", "TrackerInterfaceTests"},
     "day-edit": {"DayEditPopoverTests"},
     "habit-logging": {
         "DayCompletionCelebrationTests", "LogValueSheetTests", "OverviewDayEditTests",
@@ -225,6 +225,12 @@ def plan_from_identifiers(identifiers):
             shards["screenshots-light"] = tests - shards["screenshots-dark"]
         else:
             shards["home-widgets"] = tests
+    # Share a booted simulator for small suites on the same runtime.
+    # These groups have the same test membership before and after packing.
+    for destination, source in [("theme-kept", "theme-tide"), ("theme-iris", "theme-ember"),
+                                ("vacation-together", "vacation-split"), ("timers", "vacation-scheduled"),
+                                ("archive", "review-report"), ("native-files", "completion-history")]:
+        shards[destination].update(shards.pop(source))
     if any(not tests for tests in shards.values()):
         raise RuntimeError("An empty UI shard would run the entire test plan.")
     return {

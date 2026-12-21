@@ -90,6 +90,7 @@ struct SettingsIdentityLabel: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Appearance").font(.title2.weight(.bold))
+                    .lineLimit(1).minimumScaleFactor(0.55)
                     .foregroundStyle(Color.keptForeground)
                 (Text(displayName) + Text(verbatim: " · ") + Text(activePalette.name))
                     .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)

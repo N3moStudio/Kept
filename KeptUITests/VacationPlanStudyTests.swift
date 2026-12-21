@@ -29,7 +29,8 @@ final class VacationPlanStudyTests: KeptUITestCase {
     }
     @MainActor private func shot(_ app: XCUIApplication, _ key: String) {
         RunLoop.current.run(until: Date().addingTimeInterval(1.1))
-        capture(app, "study-" + key)
+        let scenario = name.contains("testTogether") ? "together" : (name.contains("testScheduled") ? "scheduled" : "split")
+        capture(app, scenario + "-" + key)
     }
     @MainActor private func nextDay(_ app: XCUIApplication, day: Int) {
         app.terminate()
@@ -43,6 +44,7 @@ final class VacationPlanStudyTests: KeptUITestCase {
         let control = app.segmentedControls["plan.mode"]
         XCTAssertTrue(control.waitForExistence(timeout: 15))
         control.buttons["Per habit"].tap()
+        XCTAssertTrue(control.buttons["Per habit"].isSelected)
     }
     @MainActor func testSplit() {
         let app = begin([1, 2, 3])
