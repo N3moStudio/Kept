@@ -6,8 +6,8 @@ public enum KeptSchemaV9: VersionedSchema {
     public static let versionIdentifier = Schema.Version(9, 0, 0)
 
     public static var models: [any PersistentModel.Type] {
-        [HabitRecord.self, CompletionRecord.self, TimeSinceRecord.self,
-         TimeSinceResetRecord.self, KeptSchemaV6.RecentlyDeletedRecord.self]
+        [HabitRecord.self, CompletionRecord.self, KeptSchemaV7.TimeSinceRecord.self,
+         KeptSchemaV7.TimeSinceResetRecord.self, KeptSchemaV6.RecentlyDeletedRecord.self]
     }
 }
 

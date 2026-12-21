@@ -54,3 +54,24 @@ public enum HabitIcon {
         "house.fill",
     ]
 }
+
+public extension TimeSinceTracker {
+    static let symbols = ["hand.raised.fill", "hourglass", "gamecontroller.fill", "wineglass.fill",
+                          "smoke.fill", "cart.fill", "lock.fill", "eye.fill", "bolt.fill", "cloud.fill"] + HabitIcon.curated
+
+    /// Old backups contain no symbol. Derive one without changing the stored history.
+    var displayIcon: String {
+        if let icon, Self.symbols.contains(icon) || Self.numbered.contains(icon) { return icon }
+        if name.localizedCaseInsensitiveContains("scroll") { return "moon.stars.fill" }
+        if name.localizedCaseInsensitiveContains("nail") { return "hand.raised.fill" }
+        let index = Int(id.uuid.0) % Self.symbols.count
+        return Self.symbols[index]
+    }
+
+    private static let numbered = (1...50).map { "\($0).circle.fill" }
+
+    static func suggestedIcon(excluding used: Set<String>) -> String {
+        if let next = symbols.filter({ !used.contains($0) }).randomElement() { return next }
+        return numbered.first { !used.contains($0) } ?? symbols.randomElement() ?? "hourglass"
+    }
+}

@@ -84,7 +84,7 @@ struct SettingsIdentityLabel: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 18))
         layout {
-            StudyIcon(style: DesignStudy.current)
+            KeptMark()
                 .frame(width: 66, height: 66)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityHidden(true)

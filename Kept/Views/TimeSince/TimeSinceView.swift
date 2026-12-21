@@ -77,7 +77,7 @@ struct TimeSinceView: View {
                 Button { selectedTracker = tracker.id } label: {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .firstTextBaseline) {
-                            Image(systemName: DesignStudy.trackerIcon(tracker.name))
+                            Image(systemName: tracker.displayIcon)
                                 .foregroundStyle(tracker.color.color(in: theme))
                                 .frame(width: 32, height: 32)
                                 .background(tracker.color.color(in: theme).opacity(0.14), in: RoundedRectangle(cornerRadius: 10))

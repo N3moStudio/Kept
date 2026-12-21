@@ -7,8 +7,8 @@ final class AppIconPickerTests: KeptUITestCase {
         openSettingsPage(AccessibilityID.Settings.appearanceRow, in: app)
         XCTAssertTrue(app.segmentedControls["appearance.display"].waitForExistence(timeout: 5))
 
-        let sage = app.buttons[AccessibilityID.Settings.habitThemeRow("monochromeSage")].firstMatch
-        scrollTo(sage, in: app)
+        let iris = app.buttons[AccessibilityID.Settings.habitThemeRow("iris")].firstMatch
+        scrollTo(iris, in: app)
         XCTAssertFalse(app.staticTexts["App icon"].exists)
         for icon in ["kado", "ura", "sakura", "momiji", "yuyake", "umi", "hotaru", "fuji"] {
             XCTAssertFalse(app.descendants(matching: .any)

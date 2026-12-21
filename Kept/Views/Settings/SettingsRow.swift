@@ -8,11 +8,6 @@ struct SettingsIcon: View {
             .font(.system(size: 17, weight: .medium))
             .foregroundStyle(Color.keptAccent)
             .frame(width: 32, height: 32)
-            .background {
-                if DesignStudy.current == .rings || DesignStudy.current == .days {
-                    RoundedRectangle(cornerRadius: 10).fill(Color.keptAccent.opacity(0.12))
-                }
-            }
             .accessibilityHidden(true)
     }
 }

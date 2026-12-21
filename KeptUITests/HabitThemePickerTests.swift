@@ -1,15 +1,11 @@
 import XCTest
 import UIKit
 
-/// Exercises the independent habit colors, app palette, and Display controls.
+/// Exercises the unified themes and Display controls.
 final class HabitThemePickerTests: KeptUITestCase {
 
     private func themeRow(_ rawValue: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons[AccessibilityID.Settings.habitThemeRow(rawValue)].firstMatch
-    }
-
-    private func appThemeRow(_ rawValue: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons["settings.appPalette.\(rawValue)"]
     }
 
     /// Settings → Appearance, where the picker lives.
@@ -45,57 +41,45 @@ final class HabitThemePickerTests: KeptUITestCase {
     }
 
     @MainActor
-    func testDarkCardsPresetRestoresThePreviewAndPersists() {
-        var app = launchApp(seedProduction: true, seedForScreenshots: true, habitTheme: "muted")
-        waitForTodayRows(in: app)
-        openAppearance(in: app)
-        let preset = app.buttons["appearance.darkCards"].firstMatch
-        XCTAssertTrue(preset.waitForExistence(timeout: 5))
-        XCTAssertFalse(preset.isSelected)
-        preset.tap()
-        let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: preset)
-        wait(for: [selected], timeout: 5)
-        XCTAssertTrue(app.segmentedControls["appearance.display"].buttons["Dark"].isSelected)
-        tapTab(.today, in: app)
+    func testDefaultDarkCardsAndThemePersist() {
+        var app = launchApp(seedProduction: true, seedForScreenshots: true)
         waitForTodayRows(in: app)
         capture(app, "dark-cards-today")
         assertDarkCardLayout(in: app)
         app.terminate()
-
         app = launchApp(resetState: false)
         waitForTodayRows(in: app)
         capture(app, "dark-cards-relaunch")
         assertDarkCardLayout(in: app)
         openAppearance(in: app)
-        let restored = app.buttons["appearance.darkCards"].firstMatch
-        XCTAssertTrue(restored.waitForExistence(timeout: 5))
-        XCTAssertTrue(restored.isSelected)
+        let display = app.segmentedControls["appearance.display"]
+        XCTAssertTrue(display.waitForExistence(timeout: 10))
+        XCTAssertTrue(display.buttons["Dark"].isSelected)
+        XCTAssertFalse(app.buttons["appearance.darkCards"].exists)
         capture(app, "dark-cards-settings")
-        app.segmentedControls["appearance.display"].buttons["Light"].tap()
-        XCTAssertFalse(restored.isSelected)
+        display.buttons["Light"].tap()
+        XCTAssertTrue(display.buttons["Light"].isSelected)
     }
 
     @MainActor
-    func testProgressiveShadingIsOptionalAndPersists() {
-        var app = launchApp(seedProduction: true, seedForScreenshots: true, habitTheme: "muted")
+    func testShadingIsBuiltInAcrossDisplayModes() {
+        let app = launchApp(seedProduction: true, seedForScreenshots: true)
         openAppearance(in: app)
-        var toggle = app.switches["appearance.progressiveShading"].firstMatch
-        scrollTo(toggle, in: app)
-        XCTAssertEqual(toggle.value as? String, "0")
-        let control = toggle.switches.firstMatch
-        (control.exists ? control : toggle).tap()
-        XCTAssertEqual(toggle.value as? String, "1")
-        capture(app, "progressive-shading")
-        app.terminate()
-        app = launchApp(resetState: false)
-        openAppearance(in: app)
-        toggle = app.switches["appearance.progressiveShading"].firstMatch
-        scrollTo(toggle, in: app)
-        XCTAssertEqual(toggle.value as? String, "1")
+        let display = app.segmentedControls["appearance.display"]
+        XCTAssertTrue(display.waitForExistence(timeout: 10))
+        for mode in ["Light", "Dark"] {
+            display.buttons[mode].tap()
+            XCTAssertFalse(app.switches["appearance.progressiveShading"].exists)
+            XCTAssertFalse(app.buttons["appearance.darkCards"].exists)
+            tapTab(.today, in: app)
+            waitForTodayRows(in: app)
+            capture(app, "shading-" + mode)
+            tapTab(.settings, in: app)
+        }
     }
 
     @MainActor
-    func testChoosingMutedRecoloursTheAppWithoutARelaunch() throws {
+    func testChoosingTideRecoloursTheAppWithoutARelaunch() throws {
         let app = launchApp(seedProduction: true, seedForScreenshots: true)
         waitForTodayRows(in: app)
         let rowID = todayRows(in: app).firstMatch.identifier
@@ -104,14 +88,14 @@ final class HabitThemePickerTests: KeptUITestCase {
 
         openAppearance(in: app)
         let kept = themeRow("kado", in: app)
-        let muted = themeRow("muted", in: app)
-        scrollTo(muted, in: app)
+        let tide = themeRow("tide", in: app)
+        scrollTo(tide, in: app)
         XCTAssertTrue(kept.isSelected, "Kept should be the theme a fresh install starts on.")
 
-        muted.tap()
-        let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: muted)
+        tide.tap()
+        let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: tide)
         wait(for: [selected], timeout: 5)
-        XCTAssertFalse(kept.isSelected, "Choosing Muted should deselect Kept.")
+        XCTAssertFalse(kept.isSelected, "Choosing Tide should deselect Kept.")
 
         tapTab(.overview, in: app)
         XCTAssertTrue(app.navigationBars["Overview"].waitForExistence(timeout: 10),
@@ -148,19 +132,19 @@ final class HabitThemePickerTests: KeptUITestCase {
         display.buttons["Dark"].tap()
         let dark = pagePixel(in: app)
         XCTAssertNotEqual(light, dark, "The page itself must change when Display changes.")
-        let autumn = appThemeRow("autumn", in: app)
-        scrollTo(autumn, in: app)
-        autumn.tap()
-        XCTAssertTrue(autumn.isSelected)
-        capture(app, "appearance-dark-autumn")
+        let ember = themeRow("ember", in: app)
+        scrollTo(ember, in: app)
+        ember.tap()
+        XCTAssertTrue(ember.isSelected)
+        capture(app, "appearance-dark-ember")
         app.terminate()
         app = launchApp(resetState: false)
         openAppearance(in: app)
         XCTAssertTrue(app.segmentedControls["appearance.display"].buttons["Dark"].isSelected)
-        XCTAssertTrue(appThemeRow("autumn", in: app).isSelected)
-        XCTAssertNotEqual(dark, pagePixel(in: app), "Autumn changes the page color as well as the habit swatches.")
+        XCTAssertTrue(themeRow("ember", in: app).isSelected)
+        XCTAssertNotEqual(dark, pagePixel(in: app), "Ember changes the page color as well as the habit swatches.")
         app.segmentedControls["appearance.display"].buttons["Light"].tap()
-        capture(app, "appearance-light-autumn")
+        capture(app, "appearance-light-ember")
         app.segmentedControls["appearance.display"].buttons["System"].tap()
         XCTAssertTrue(app.segmentedControls["appearance.display"].buttons["System"].isSelected)
     }
@@ -181,8 +165,8 @@ final class HabitThemePickerTests: KeptUITestCase {
         let app = launchApp(seedProduction: true, seedForScreenshots: true)
         openAppearance(in: app)
         var paintedPages = Set<Data>()
-        for theme in ["muted", "autumn", "monochromeSage", "kado"] {
-            let row = appThemeRow(theme, in: app)
+        for theme in ["tide", "ember", "iris", "kado"] {
+            let row = themeRow(theme, in: app)
             scrollTo(row, in: app)
             scrollClearOfTabBar(row, in: app)
             row.tap()
@@ -211,7 +195,7 @@ final class HabitThemePickerTests: KeptUITestCase {
 /// `make e2e` skips it, as it does `ScreenshotTests`.
 final class HabitPaletteCaptureTests: KeptUITestCase {
 
-    private let alternateThemes = ["muted", "autumn", "monochromeSage"]
+    private let alternateThemes = ["tide", "ember", "iris"]
 
     @MainActor
     func testCaptureEveryPaidPalette() {

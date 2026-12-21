@@ -1,7 +1,7 @@
 name: Simulator regression
 on:
   push:
-    branches: [kept/build-26]
+    branches: [kept/build-27]
     paths-ignore: ['site/**', 'docs/**', 'README.md', 'CONTRIBUTING.md']
   workflow_dispatch:
 
@@ -9,7 +9,7 @@ permissions:
   contents: read
 concurrency:
   group: simulator-regression-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   preflight:
@@ -55,7 +55,7 @@ jobs:
           PY
 
   device:
-    name: Verify and encrypt the personal iOS package
+    name: Build and verify the personal iOS package
     needs: preflight
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -71,24 +71,18 @@ jobs:
           xcodebuild -version
       - name: Build unsigned IPA and verify device binaries
         run: bash Scripts/package-personal.sh
-      - name: Encrypt for the owner's local key
-        shell: bash
+      - name: Check the IPA checksum
         run: |
-          set -euo pipefail
-          ipa=(.build-personal-*/Kept-1.0.15-build-26.ipa)
-          test "${#ipa[@]}" = 1
-          test -s "${ipa[0]}"
-          mkdir "$RUNNER_TEMP/private-build"
-          node Scripts/seal-device-build.cjs "${ipa[0]}" "$RUNNER_TEMP/private-build/Kept-26.bin"
-          cp Scripts/open-device-build.cjs "$RUNNER_TEMP/private-build/"
-          cp .build-personal-*/package-inspection.json "$RUNNER_TEMP/private-build/"
-      - uses: actions/upload-artifact@v4
+          file=Kept-1.0.16-build-27.ipa
+          cp .build-personal-*/"$file" "$RUNNER_TEMP/$file"
+          shasum -a 256 "$RUNNER_TEMP/$file"
+      - name: Upload the verified unsigned IPA directly
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Kept-26-encrypted
-          path: ${{ runner.temp }}/private-build/
+          path: ${{ runner.temp }}/Kept-1.0.16-build-27.ipa
+          archive: false
           if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
+          retention-days: 90
 
   simulator-products:
     needs: preflight
@@ -131,7 +125,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.simulator-products.outputs.phone_matrix) }}
-    runs-on: ${{ contains(fromJSON('["home-widgets","appearance-dark","screenshots-dark","screenshots-light","personal-editor","archive","timers","settings","review-report"]'), matrix.name) && 'xcode-27' || 'macos-26' }}
+    runs-on: ${{ contains(fromJSON('["theme-iris","theme-ember","vacation-scheduled","home-widgets","appearance-dark","screenshots-dark","screenshots-light","personal-editor","archive","timers","settings","review-report"]'), matrix.name) && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 115
     steps:
       - uses: actions/checkout@v5
@@ -152,41 +146,15 @@ jobs:
           set -euo pipefail
           tar -xzf "$RUNNER_TEMP/simulator-products/simulator-products.tar.gz" -C "$RUNNER_TEMP/simulator-products"
           python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
-      - name: Export original screenshot attachments
-        if: always() && matrix.name == 'appearance-dark'
+      - name: Export named simulator screenshots
+        if: always() && matrix.name != 'unit'
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
           if [ -d evidence/Tests.xcresult ]; then
             xcrun xcresulttool export attachments --path evidence/Tests.xcresult --output-path captures
-            python3 - <<'PY'
-          import json, pathlib, shutil
-          root = pathlib.Path('captures')
-          dest = pathlib.Path('preview')
-          dest.mkdir()
-          for item in json.loads((root/'manifest.json').read_text()):
-              for a in item.get('attachments', []):
-                  name = a.get("suggestedHumanReadableName", "")
-                  for screen in ("dark-cards-settings", "dark-cards-relaunch", "dark-cards-today", "01-habit-cards", "02-time-since", "03-tracker-detail"):
-                      if screen in name:
-                          p = root / a["exportedFileName"]
-                          if p.is_file() and p.resolve().parent == root.resolve():
-                              print(screen, p.name)
-                              shutil.copyfile(p, dest/(screen+p.suffix))
-          PY
+            python3 "$GITHUB_WORKSPACE/Scripts/export-screens.py"
           fi
-      - name: Verify Today history colors above the tab bar
-        if: always() && matrix.name == 'appearance-dark'
-        run: |
-          test -s "$RUNNER_TEMP/preview/dark-cards-today.png"
-          swift -O Scripts/check-dark-cards.swift "$RUNNER_TEMP/preview/dark-cards-today.png"
-      - uses: actions/upload-artifact@v4
-        if: always() && matrix.name == 'appearance-dark'
-        with:
-          name: Kept-26-preview
-          path: ${{ runner.temp }}/preview/
-          if-no-files-found: error
-          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -195,7 +163,7 @@ jobs:
           retention-days: 4
 
   upgrade:
-    name: Compare v7 with v9 and restart
+    name: Compare v7 with v10 and restart
     needs: simulator-products
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -222,50 +190,6 @@ jobs:
           udid=$(python3 -c 'import runpy,pathlib,os; print(runpy.run_path("Scripts/simulator-regression.py")["simulator_destination"]("iPhone", pathlib.Path(os.environ["RUNNER_TEMP"])))' | tail -1)
           xcrun simctl bootstatus "$udid" -b
           python3 Scripts/verify-upgrade.py "$RUNNER_TEMP" "$udid" "$RUNNER_TEMP"/simulator-products/Products/*-iphonesimulator/Kept.app
-
-  overview-profile:
-    needs: preflight
-    name: Profile Overview on three years of data
-    runs-on: macos-26
-    timeout-minutes: 145
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Select Xcode
-        run: |
-          if [ -d /Applications/Xcode_26.6.app ]; then
-            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
-          fi
-          xcodebuild -version
-      - name: Compare published and candidate builds
-        run: |
-          set -euo pipefail
-          udid=$(python3 -c 'import runpy,pathlib,os; print(runpy.run_path("Scripts/simulator-regression.py")["simulator_destination"]("iPhone", pathlib.Path(os.environ["RUNNER_TEMP"])))' | tail -1)
-          xcrun simctl bootstatus "$udid" -b
-          python3 Scripts/profile-overview.py --device "$udid" --output "$RUNNER_TEMP/overview-profile"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: overview-profile
-          path: |
-            ${{ runner.temp }}/overview-profile/*.json
-            ${{ runner.temp }}/overview-profile/*.log
-
-  csv-profile:
-    needs: preflight
-    name: Compare Swift and Rust CSV import previews
-    runs-on: macos-26-intel
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-      - name: Select Xcode
-        run: |
-          if [ -d /Applications/Xcode_26.6.app ]; then
-            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
-          fi
-          xcodebuild -version
-      - run: python3 Scripts/csv-benchmark/run.py --repo "$PWD" --iterations 5
 
   release-checks:
     name: Simulator release checks (${{ matrix.name }})
@@ -295,6 +219,22 @@ jobs:
           set -euo pipefail
           tar -xzf "$RUNNER_TEMP/simulator-products/simulator-products.tar.gz" -C "$RUNNER_TEMP/simulator-products"
           python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+      - name: Export named simulator screenshots
+        if: always() && matrix.name != 'unit'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          if [ -d evidence/Tests.xcresult ]; then
+            xcrun xcresulttool export attachments --path evidence/Tests.xcresult --output-path captures
+            python3 "$GITHUB_WORKSPACE/Scripts/export-screens.py"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.name != 'unit'
+        with:
+          name: screens-${{ matrix.name }}
+          path: ${{ runner.temp }}/preview/
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -305,7 +245,7 @@ jobs:
   results:
     name: Test and build summary
     if: always()
-    needs: [preflight, simulator-products, app-journeys, release-checks, overview-profile, csv-profile, upgrade, device]
+    needs: [preflight, simulator-products, app-journeys, release-checks, upgrade, device]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

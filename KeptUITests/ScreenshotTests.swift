@@ -26,6 +26,10 @@ final class ScreenshotTests: KeptUITestCase {
     func testCaptureLightScreenshots() throws {
         let app = launch()
 
+        openSettingsPage(AccessibilityID.Settings.appearanceRow, in: app)
+        app.segmentedControls["appearance.display"].buttons["Light"].tap()
+        goBack(in: app)
+        tapTab(.today, in: app)
         // 1 — Today, with the demo habits due and a mix of states.
         waitForTodayRows(in: app)
         photograph(app, "01-today")
@@ -93,9 +97,9 @@ final class ScreenshotTests: KeptUITestCase {
         scrollTo(appearance, in: app)
         appearance.tap()
         assertReached(app.segmentedControls["appearance.display"], "Appearance should open.")
-        let sage = app.buttons[AccessibilityID.Settings.habitThemeRow("monochromeSage")].firstMatch
-        scrollTo(sage, in: app)
-        scrollClearOfTabBar(sage, in: app)
+        let iris = app.buttons[AccessibilityID.Settings.habitThemeRow("iris")].firstMatch
+        scrollTo(iris, in: app)
+        scrollClearOfTabBar(iris, in: app)
         photograph(app, "08-appearance")
     }
 

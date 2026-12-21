@@ -108,7 +108,7 @@ final class DevModeController {
     }
 
     private func makeDevContainer() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KeptSchemaV9.self)
+        let schema = Schema(versionedSchema: KeptSchemaV10.self)
         let configuration = ModelConfiguration(
             schema: schema,
             url: devStoreURL,

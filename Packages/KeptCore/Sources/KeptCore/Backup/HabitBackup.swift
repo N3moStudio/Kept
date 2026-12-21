@@ -17,6 +17,7 @@ public struct HabitBackup: Hashable, Codable, Sendable {
     public var reminderMinute: Int
     public var completions: [CompletionBackup]
     public var options: HabitOptions?
+    public var sortOrder: Int?
 
     public init(
         id: UUID,
@@ -31,7 +32,8 @@ public struct HabitBackup: Hashable, Codable, Sendable {
         reminderHour: Int,
         reminderMinute: Int,
         completions: [CompletionBackup],
-        options: HabitOptions? = nil
+        options: HabitOptions? = nil,
+        sortOrder: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -46,6 +48,7 @@ public struct HabitBackup: Hashable, Codable, Sendable {
         self.reminderMinute = reminderMinute
         self.completions = completions
         self.options = options
+        self.sortOrder = sortOrder
     }
 }
 
@@ -71,7 +74,8 @@ public extension HabitBackup {
                 .filter { $0.habitID == habit.id }
                 .sorted { $0.date < $1.date }
                 .map(CompletionBackup.init(completion:)),
-            options: habit.options == HabitOptions() ? nil : habit.options
+            options: habit.options == HabitOptions() ? nil : habit.options,
+            sortOrder: habit.sortOrder == 0 ? nil : habit.sortOrder
         )
     }
 
@@ -90,6 +94,7 @@ public extension HabitBackup {
             remindersEnabled: remindersEnabled,
             reminderHour: reminderHour,
             reminderMinute: reminderMinute,
+            sortOrder: sortOrder ?? 0,
             options: options ?? .init()
         )
     }

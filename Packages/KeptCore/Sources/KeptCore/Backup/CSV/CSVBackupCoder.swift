@@ -84,7 +84,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
         for tracker in document.timeSinceTrackers {
             let metadata = [String(document.formatVersion), tracker.id.uuidString, tracker.name,
                 "", "time_since", Self.encode(date: tracker.startedAt), "", tracker.color.rawValue,
-                "", "false", "0", "0"]
+                tracker.icon ?? "", "false", "0", "0"]
             if tracker.resets.isEmpty {
                 rows.append(metadata + ["", "", "", ""])
             } else {
@@ -93,7 +93,8 @@ nonisolated public struct CSVBackupCoder: Sendable {
                 }
             }
         }
-        let includeOptions = document.habits.contains { $0.options != nil }
+        let includeOrder = document.habits.contains { $0.sortOrder != nil }
+        let includeOptions = includeOrder || document.habits.contains { $0.options != nil }
         if includeOptions || document.timeSinceTrackers.contains(where: { $0.sortOrder != nil }) {
             let orders = Dictionary(document.timeSinceTrackers.map { ($0.id.uuidString, $0.sortOrder) }, uniquingKeysWith: { first, _ in first })
             rows = rows.enumerated().map { index, row in
@@ -118,6 +119,15 @@ nonisolated public struct CSVBackupCoder: Sendable {
                 rows[index].append(index == 0 ? "habit_options" : value)
             }
         }
+        if includeOrder {
+            let orders = Dictionary(document.habits.map { ($0.id.uuidString, $0.sortOrder) },
+                                    uniquingKeysWith: { first, _ in first })
+            for index in rows.indices {
+                let row = rows[index]
+                let value = row[4] == "time_since" ? nil : (orders[row[1]] ?? nil)
+                rows[index].append(index == 0 ? "habit_order" : (value.map(String.init) ?? ""))
+            }
+        }
         return Data(CSVWriter.write(rows).utf8)
     }
 
@@ -140,7 +150,8 @@ nonisolated public struct CSVBackupCoder: Sendable {
         }
 
         guard let header = rows.first, (header == Self.columns || header == Self.columns + ["tracker_order"]
-            || header == Self.columns + ["tracker_order", "habit_options"]) else {
+            || header == Self.columns + ["tracker_order", "habit_options"]
+            || header == Self.columns + ["tracker_order", "habit_options", "habit_order"]) else {
             throw BackupError.invalidCSV
         }
 
@@ -175,7 +186,8 @@ nonisolated public struct CSVBackupCoder: Sendable {
                 if trackers[habitID] == nil {
                     trackers[habitID] = TimeSinceTracker(id: habitID, name: row[2],
                         startedAt: try Self.decodeDate(row[5]), color: try Self.decodeColor(row[7]),
-                        sortOrder: row.count > 16 && !row[16].isEmpty ? try Self.decodeInt(row[16]) : nil)
+                        sortOrder: row.count > 16 && !row[16].isEmpty ? try Self.decodeInt(row[16]) : nil,
+                        icon: row[8].isEmpty ? nil : row[8])
                     trackerOrder.append(habitID)
                 }
                 if !row[12].isEmpty {
@@ -193,7 +205,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
             // whichever row happened to land last.
             if habits[habitID] == nil {
                 var options: HabitOptions?
-                if row.count == 18 && !row[17].isEmpty {
+                if row.count >= 18 && !row[17].isEmpty {
                     guard let decoded = try? JSONDecoder().decode(HabitOptions.self, from: Data(row[17].utf8)) else {
                         throw BackupError.invalidCSV
                     }
@@ -212,7 +224,8 @@ nonisolated public struct CSVBackupCoder: Sendable {
                     reminderHour: try Self.decodeInt(row[10]),
                     reminderMinute: try Self.decodeInt(row[11]),
                     completions: [],
-                    options: options
+                    options: options,
+                    sortOrder: row.count > 18 && !row[18].isEmpty ? try Self.decodeInt(row[18]) : nil
                 )
                 order.append(habitID)
             }

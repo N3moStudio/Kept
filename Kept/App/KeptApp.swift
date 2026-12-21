@@ -215,7 +215,7 @@ struct KeptApp: App {
         // The score and frequency evaluators answer `.daysPerWeek` over
         // a rolling seven days and are unaffected.
         .environment(\.streakCalculator, DefaultStreakCalculator(calendar: weekCalendar))
-        .environment(\.today, boundary.startOfDay(for: ProcessInfo.processInfo.environment["KEPT_STUDY"] == nil ? clockMark : DesignStudy.sampleDate))
+        .environment(\.today, boundary.startOfDay(for: CalendarReference.date(clockMark)))
         .environment(\.dayBoundary, boundary)
         .environment(\.habitTheme, renderedHabitTheme)
         .environment(\.appTheme, renderedHabitTheme)

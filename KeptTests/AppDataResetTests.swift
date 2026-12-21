@@ -49,7 +49,7 @@ struct AppDataResetTests {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let schema = Schema(versionedSchema: KeptSchemaV9.self)
+        let schema = Schema(versionedSchema: KeptSchemaV10.self)
         let production = try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
             configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
             .usingExplicitTestSaves()

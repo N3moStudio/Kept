@@ -16,6 +16,9 @@ final class TodaySplitLayoutTests: KeptUITestCase {
     func testPickingARowShowsItsDetailBesideTheList() throws {
         let app = launchApp(seedProduction: true, seedForScreenshots: true)
         waitForTodayRows(in: app)
+        app.buttons["today.layout"].firstMatch.tap()
+        app.buttons["List"].firstMatch.tap()
+        waitForTodayRows(in: app)
         let scoreCard = app.buttons[AccessibilityID.HabitDetail.scoreCard]
         try XCTSkipUnless(
             scoreCard.waitForExistence(timeout: 5),

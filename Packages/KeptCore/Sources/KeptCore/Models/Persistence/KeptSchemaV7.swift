@@ -47,5 +47,3 @@ public extension KeptSchemaV7 {
         }
     }
 }
-public typealias TimeSinceRecord = KeptSchemaV7.TimeSinceRecord
-public typealias TimeSinceResetRecord = KeptSchemaV7.TimeSinceResetRecord

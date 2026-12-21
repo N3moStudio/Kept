@@ -16,7 +16,7 @@ import XCTest
 final class DayEditPopoverTests: KeptUITestCase {
     @MainActor
     func testCounterUnitSurvivesEditingAndAppearsOnToday() throws {
-        let app = launchApp(devMode: true, suppressNameAutoFocus: true, habitTheme: "muted")
+        let app = launchApp(devMode: true, suppressNameAutoFocus: true, habitTheme: "tide")
         tapTab(.today, in: app)
         waitForTodayRows(in: app)
         let id = try XCTUnwrap(openCounterHabitDetail(in: app))
@@ -34,12 +34,12 @@ final class DayEditPopoverTests: KeptUITestCase {
         let row = app.descendants(matching: .any).matching(identifier: AccessibilityID.Today.row(id))
         let showsUnit = NSPredicate(format: "value CONTAINS %@", "bottles")
         XCTAssertTrue(row.matching(showsUnit).firstMatch.waitForExistence(timeout: 5))
-        capture(app, "counter-zero-muted")
+        capture(app, "counter-zero-tide")
     }
 
     @MainActor
     func testUndoAndPersonalRecords() {
-        let app = launchApp(devMode: true, habitTheme: "autumn")
+        let app = launchApp(devMode: true, habitTheme: "ember")
         tapTab(.today, in: app)
         waitForTodayRows(in: app)
         openCounterHabitDetail(in: app)

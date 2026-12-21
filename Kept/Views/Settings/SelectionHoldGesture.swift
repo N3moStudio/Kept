@@ -4,11 +4,12 @@ import UIKit
 /// A continuous native long press tracks the finger after recognition, including
 /// outside its starting row. A normal drag can still scroll before the hold wins.
 struct SelectionHoldGesture: UIGestureRecognizerRepresentable {
+    var minimumDuration: TimeInterval = 0.35
     let changed: (UIGestureRecognizer.State, CGPoint) -> Void
 
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
         let gesture = UILongPressGestureRecognizer()
-        gesture.minimumPressDuration = 0.35
+        gesture.minimumPressDuration = minimumDuration
         gesture.allowableMovement = 12
         gesture.cancelsTouchesInView = true
         gesture.delegate = context.coordinator

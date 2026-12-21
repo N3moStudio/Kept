@@ -11,7 +11,7 @@ struct CheckInUndoTests {
     private let date = TestCalendar.day(0)
 
     private func makeStore() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KeptSchemaV9.self)
+        let schema = Schema(versionedSchema: KeptSchemaV10.self)
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
                                   configurations: config).usingExplicitTestSaves()

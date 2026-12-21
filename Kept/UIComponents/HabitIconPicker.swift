@@ -9,6 +9,7 @@ struct HabitIconPicker: View {
     @Environment(\.habitTheme) private var habitTheme
     @Binding var selection: String
     var tint: HabitColor
+    var symbols: [String] = HabitIcon.curated
 
     private let columns = Array(
         repeating: GridItem(.flexible(minimum: 36), spacing: 10),
@@ -17,7 +18,7 @@ struct HabitIconPicker: View {
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(HabitIcon.curated, id: \.self) { icon in
+            ForEach(symbols, id: \.self) { icon in
                 Button {
                     selection = icon
                 } label: {

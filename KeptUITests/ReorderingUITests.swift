@@ -37,10 +37,8 @@ final class ReorderingUITests: KeptUITestCase {
     private func exerciseHabitDrag(cards: Bool) {
         var app = launchApp(seedProduction: true)
         waitForTodayRows(in: app)
-        if cards {
-            app.buttons["today.layout"].tap()
-            app.buttons["Cards"].tap()
-        }
+        app.buttons["today.layout"].tap()
+        app.buttons[cards ? "Reorder habits" : "List"].firstMatch.tap()
         let ids = gripIDs("reorder.habit.", in: app)
         XCTAssertGreaterThanOrEqual(ids.count, 2)
         moveSecondAboveFirst(ids, in: app)
@@ -49,6 +47,10 @@ final class ReorderingUITests: KeptUITestCase {
         app.terminate()
         app = launchApp(resetState: false)
         waitForTodayRows(in: app)
+        if cards {
+            app.buttons["today.layout"].tap()
+            app.buttons["Reorder habits"].firstMatch.tap()
+        }
         XCTAssertEqual(gripIDs("reorder.habit.", in: app).first, ids[1])
     }
 

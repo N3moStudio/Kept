@@ -97,7 +97,7 @@
  ],
  "KeptUITests/HabitThemePickerTests.swift": [
   2,
-  "49dc63b956444cdcb52808189ea340f77ab1af42c12efa334c980e0b49624c57"
+  "1b7b6d944ba7905e9af1de03df4fb521173929c65153b27e087612378d845891"
  ],
  "KeptUITests/KeptUITestCase.swift": [
   1,
@@ -106,6 +106,14 @@
  "KeptUITests/SettingsPresentationUITests.swift": [
   1,
   "a57d92dfba62e892ba894a5e62f78c0adb76d54b5bfd8667b3d3b6eb51cb1e1c"
+ ],
+ "KeptUITests/ThemeScreensTests.swift": [
+  1,
+  "7451546c24eea62bc19cef013435bbf4de5a1b0befa7ef34238ea5f646e235c8"
+ ],
+ "KeptUITests/VacationPlanStudyTests.swift": [
+  1,
+  "849fe6d6e1af76f0acc2a5cdeca0cb55368aff7b1cd0ba036b3ac0cbe2935247"
  ],
  "KeptWidgets/LockCircularWidget.swift": [
   1,

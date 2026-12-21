@@ -34,9 +34,14 @@ struct RecentlyDeletedView: View {
                 ForEach(visible) { item in
                     if selecting {
                         Button { toggle(item.id) } label: {
-                            HStack(spacing: 12) {
+                            HStack(spacing: 4) {
                                 Image(systemName: selected.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(Color.keptAccent).accessibilityHidden(true)
+                                    .foregroundStyle(Color.keptAccent)
+                                    .frame(width: 44, height: 52).contentShape(Rectangle())
+                                    .highPriorityGesture(SelectionHoldGesture(minimumDuration: 0) { state, location in
+                                        updateSelection(from: item.id, state: state, location: location)
+                                    })
+                                    .accessibilityHidden(true)
                                 label(item)
                             }.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                                 .contentShape(Rectangle())
@@ -49,7 +54,7 @@ struct RecentlyDeletedView: View {
                             geometry.frame(in: .global)
                         } action: { frame in rowFrames[item.id] = frame }
                         .onDisappear { rowFrames.removeValue(forKey: item.id) }
-                        .accessibilityHint("Hold, then drag to select several items.")
+                        .accessibilityHint("Drag across the circles to select several items.")
                         .accessibilityValue(selected.contains(item.id) ? "Selected" : "Not selected")
                         .accessibilityAddTraits(selected.contains(item.id) ? .isSelected : [])
                         .accessibilityIdentifier("trash.select.\(item.id)")
@@ -77,7 +82,7 @@ struct RecentlyDeletedView: View {
                         }
                     }
                 }
-            } footer: { Text(selecting ? "Hold an item, then drag up or down to select several. Kept for 30 days." : "Kept for 30 days. Restoring brings back the item and its history.") }
+            } footer: { Text(selecting ? "Drag up or down across the circles to select several items. Kept for 30 days." : "Kept for 30 days. Restoring brings back the item and its history.") }
             .listRowBackground(Color.keptBackgroundSecondary)
             .alert("Permanently delete \(deletion?.ids.count ?? 0) \(deletion?.ids.count == 1 ? "item" : "items")?",
                    isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }), presenting: deletion) { plan in

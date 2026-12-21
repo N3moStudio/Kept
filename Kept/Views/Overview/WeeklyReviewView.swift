@@ -6,106 +6,36 @@ extension WeeklyReview {
     func dates(_ calendar: Calendar) -> [Date] {
         (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: firstDay) }
     }
-    var activeDays: Int {
-        Set(habits.filter { $0.habit.type != .negative }.flatMap { $0.current.entries }.filter { entry in
-            entry.completions.contains { $0.value > 0 }
-        }.map(\.day)).count
-    }
 }
 
 private extension WeeklyReview.HabitWeek {
     var met: Int { entries.filter { $0.status == .met }.count }
-    var activity: Int { entries.filter { $0.status == .met || $0.status == .partial }.count }
-    var score: (done: Int, total: Int) {
-        switch progress {
-        case let .scheduled(met, partial, missed):
-            return (met, met + partial + missed + entries.filter { $0.isDue && $0.status == .open }.count)
-        case let .quota(logged, target): return (logged, target)
-        }
-    }
-    var fraction: Double { min(1, Double(score.done) / Double(max(1, score.total))) }
 }
 
-private struct StudyRing: View {
-    let color: Color
-    let amount: Double
-    var width: CGFloat = 4
-    var body: some View {
-        ZStack {
-            Circle().stroke(color.opacity(0.16), lineWidth: width)
-            Circle().trim(from: 0, to: amount)
-                .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round)).rotationEffect(.degrees(-90))
-        }.aspectRatio(1, contentMode: .fit)
-    }
-}
-
-struct WeekEntryStudy: View {
+struct WeekEntryCard: View {
     let review: WeeklyReview
-    @Environment(\.habitTheme) private var theme
     @Environment(\.calendar) private var calendar
-    private var style: DesignStudy { DesignStudy.week }
     var body: some View {
         HStack(spacing: 14) {
-            if style == .days {
-                Image(systemName: "calendar").font(.title3).foregroundStyle(Color.keptAccent)
-            }
             VStack(alignment: .leading, spacing: 3) {
                 Text("This Week").font(.headline).foregroundStyle(Color.keptForeground)
-                if style != .days {
                     Text(review.firstDay, format: .dateTime.month(.abbreviated).day())
                         + Text(" – ") + Text(review.lastDay, format: .dateTime.month(.abbreviated).day())
-                }
             }
             .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
             Spacer(minLength: 1)
-            switch style {
-            case .grid:
-                VStack(spacing: 3) {
-                    ForEach(review.habits.prefix(3)) { row in
-                        HStack(spacing: 3) {
-                            ForEach(review.dates(calendar), id: \.self) { date in
-                                let value = row.current.entries.first(where: { $0.day == date })
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(row.habit.color.color(in: theme).opacity(dayTint(value)))
-                                    .frame(width: 9, height: 9)
-                            }
-                        }
-                    }
-                }
-            case .rings:
-                HStack(spacing: 9) {
-                    ForEach(review.habits.prefix(3)) { row in
-                        StudyRing(color: row.habit.color.color(in: theme), amount: row.current.fraction)
-                            .frame(width: 24,height: 24)
-                    }
-                }
-            case .days:
-                Text("\(review.activeDays) active days").font(.subheadline).foregroundStyle(Color.keptAccent)
-            case .comparison:
                 HStack(alignment: .bottom, spacing: 4) {
                     ForEach(review.dates(calendar), id: \.self) { day in
                         let count = review.habits.filter { row in row.current.entries.contains { $0.day == day && $0.status == .met } }.count
                         Capsule().fill(Color.keptAccent.opacity(day == review.today ? 1 : 0.55))
-                            .frame(width: 7, height: 4 + CGFloat(count) * 5)
+                            .frame(width: 7, height: 4 + 30 * CGFloat(count) / CGFloat(max(6, review.habits.count)))
                     }
                 }
-            }
             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.keptForegroundSecondary)
         }
         .padding(.horizontal, 16).padding(.vertical, 13)
         .background(Color.keptBackgroundSecondary, in: RoundedRectangle(cornerRadius: 18))
         .contentShape(Rectangle())
-    }
-}
-
-private func dayTint(_ entry: WeeklyReview.DayEntry?) -> Double {
-    guard let entry else { return 0.08 }
-    switch entry.status {
-    case .met: return 1
-    case .partial: return 0.53
-    case .open: return entry.completions.contains { $0.value > 0 } ? 0.53 : 0.14
-    case .offSchedule: return 0.32
-    default: return 0.09
     }
 }
 
@@ -119,8 +49,6 @@ struct WeeklyReviewView: View {
     @Environment(\.locale) private var locale
     @Query(sort: \HabitRecord.sortOrder) private var habitRecords: [HabitRecord]
     @Query(sort: \TimeSinceRecord.startedAt) private var trackerRecords: [TimeSinceRecord]
-    @State private var focusedDay: Date?
-    private var style: DesignStudy { DesignStudy.week }
     private var surface: Color { Color.keptBackgroundSecondary }
     private var secondary: Color { Color.keptForegroundSecondary }
 
@@ -137,12 +65,7 @@ struct WeeklyReviewView: View {
                         if review.habits.isEmpty {
                             Text("No habits in this review yet.").foregroundStyle(secondary)
                         } else {
-                            switch style {
-                            case .grid: grid(review)
-                            case .rings: rings(review)
-                            case .days: dayView(review)
-                            case .comparison: comparison(review)
-                            }
+                            comparison(review)
                         }
                         if !trackerRecords.isEmpty { trackers(review) }
                     }
@@ -176,36 +99,13 @@ struct WeeklyReviewView: View {
     }
 
     @ViewBuilder private func heading(_ review: WeeklyReview) -> some View {
-        switch style {
-        case .grid:
-            HStack(alignment: .firstTextBaseline) {
-                Text(range(review)).font(.custom("Fraunces-Regular", size: 30))
-                Spacer()
-                Text("\(review.activeDays) active days").font(.subheadline).foregroundStyle(secondary)
-            }
-        case .rings:
-            HStack(spacing: 18) {
-                ZStack {
-                    ForEach(Array(review.habits.prefix(3).enumerated()), id: \.element.id) { index, row in
-                        StudyRing(color: row.habit.color.color(in: habitTheme), amount: row.current.fraction, width: 9)
-                            .padding(CGFloat(index * 13 + 5))
-                    }
-                }.frame(width: 104, height: 104)
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(range(review)).font(.subheadline.weight(.medium)).foregroundStyle(secondary)
-                    Text("\(review.activeDays) active days").font(.title2.bold())
-                    HStack(spacing: 8) {
-                        ForEach(review.habits.prefix(3)) { row in
-                            Image(systemName: row.habit.icon).font(.body.weight(.semibold)).foregroundStyle(row.habit.color.color(in: habitTheme))
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-            }.padding(17).background(surface, in: RoundedRectangle(cornerRadius: 23))
-        case .days:
-            Text(focusedDay ?? review.today, format: .dateTime.weekday(.wide).month(.abbreviated).day())
-                .font(.title.weight(.bold))
-        case .comparison:
+        if review.firstDay == review.today {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("A new week").font(.title2.weight(.semibold))
+                Text("Your first comparison will be ready tomorrow.").font(.subheadline).foregroundStyle(secondary)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
+                .background(surface, in: RoundedRectangle(cornerRadius: 20))
+        } else {
             let current = review.habits.reduce(0) { $0 + $1.currentClosed.met }
             let previous = review.habits.reduce(0) { $0 + $1.previous.met }
             VStack(alignment: .leading, spacing: 8) {
@@ -222,142 +122,37 @@ struct WeeklyReviewView: View {
         }
     }
 
-    private func grid(_ review: WeeklyReview) -> some View {
-        let dates = review.dates(calendar)
-        return VStack(spacing: 0) {
-            HStack(spacing: 4) {
-                Spacer(minLength: 0)
-                ForEach(dates, id: \.self) { date in
-                    Text(date, format: .dateTime.weekday(.narrow)).font(.caption.weight(.semibold))
-                        .foregroundStyle(date == today ? Color.keptAccent : secondary).frame(width: 23)
-                }
-            }.padding(.vertical, 10)
-            ForEach(review.habits) { row in
-                habitLink(row) {
-                    HStack(spacing: 4) {
-                        Image(systemName: row.habit.icon).foregroundStyle(row.habit.color.color(in: habitTheme)).frame(width: 21)
-                        Text(row.habit.name).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
-                            .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                        ForEach(dates, id: \.self) { date in
-                            let entry = row.current.entries.first { $0.day == date }
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(row.habit.color.color(in: habitTheme).opacity(dayTint(entry)))
-                                .frame(width: 23,height: 23)
-                                .overlay {
-                                    if date == today {
-                                        RoundedRectangle(cornerRadius: 6).strokeBorder(row.habit.color.color(in: habitTheme),lineWidth: 1.5)
-                                    }
-                                }
-                        }
-                    }.frame(minHeight: 52)
-                }
-            }
-            HStack(spacing: 14) {
-                key("Met", opacity: 1)
-                key("Partial", opacity: 0.52)
-                key("Empty", opacity: 0.13)
-            }.padding(.vertical, 14)
-        }.padding(.horizontal, 13).padding(.top, 6).background(surface, in: RoundedRectangle(cornerRadius: 22))
-    }
-
-    private func key(_ name: String, opacity: Double) -> some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 3).fill(Color.keptForeground.opacity(opacity)).frame(width: 10,height: 10)
-            Text(name).font(.caption).foregroundStyle(secondary)
-        }
-    }
-
-    private func rings(_ review: WeeklyReview) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(),spacing: 10),GridItem(.flexible())],spacing: 10) {
-            ForEach(review.habits) { row in
-                let color = row.habit.color.color(in: habitTheme)
-                habitLink(row) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            StudyRing(color: color, amount: row.current.fraction, width: 4)
-                                .frame(width: 32, height: 32)
-                                .overlay { Image(systemName: row.habit.icon).font(.subheadline).foregroundStyle(color) }
-                            Spacer()
-                            Text("\(row.current.score.done)/\(row.current.score.total)").font(.title3.weight(.semibold)).monospacedDigit()
-                        }
-                        Text(row.habit.name).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
-                    }.padding(14).background(surface, in: RoundedRectangle(cornerRadius: 17))
-                }
-            }
-        }
-    }
-
-    private func dayView(_ review: WeeklyReview) -> some View {
-        let selected = focusedDay ?? review.today
-        return VStack(spacing: 14) {
-            HStack(spacing: 6) {
-                ForEach(review.dates(calendar), id: \.self) { date in
-                    let active = date == selected
-                    Button { focusedDay = date } label: {
-                        VStack(spacing: 8) {
-                            Text(date, format: .dateTime.weekday(.narrow)).font(.caption.weight(.medium))
-                            Text(date, format: .dateTime.day()).font(.headline)
-                        }.frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .foregroundStyle(active ? Color.keptBackground : Color.keptForeground)
-                            .background(active ? Color.keptAccent : surface, in: Capsule())
-                    }.disabled(date > today).opacity(date > today ? 0.35 : 1)
-                }
-            }
-            VStack(spacing: 0) {
-                ForEach(review.habits) { row in
-                    let entry = row.current.entries.first { $0.day == selected }
-                    let color = row.habit.color.color(in: habitTheme)
-                    habitLink(row) {
-                        HStack(spacing: 12) {
-                            Image(systemName: row.habit.icon).foregroundStyle(color)
-                                .frame(width: 34, height: 34).background(color.opacity(0.14),in: Circle())
-                            Text(row.habit.name).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
-                            Spacer()
-                            Text(status(entry, row: row)).font(.subheadline).monospacedDigit()
-                                .foregroundStyle(entry?.status == .met ? color : secondary)
-                        }.frame(minHeight: 57)
-                    }
-                }
-            }.padding(.horizontal, 14).padding(.vertical, 6).background(surface,in: RoundedRectangle(cornerRadius: 22))
-        }
-    }
-
-    private func status(_ entry: WeeklyReview.DayEntry?, row: WeeklyReview.HabitReview) -> String {
-        guard let entry else { return "Rest day" }
-        let total = entry.completions.reduce(0.0) { $0 + $1.value }
-        switch row.habit.type {
-        case .timer(let target): return "\(Int(total / 60))/\(Int(target / 60)) min"
-        case .counter(let target): return "\(Int(total))/\(Int(target))"
-        case .negative: return total > 0 ? "Slip" : (entry.status == .open ? "In progress" : "No slip")
-        case .binary: return entry.status == .met ? "Done" : (entry.status == .open ? "To do" : "No entry")
-        }
-    }
-
     private func comparison(_ review: WeeklyReview) -> some View {
         let maxDays = max(1, review.dates(calendar).filter { $0 < today }.count)
         return VStack(spacing: 13) {
             HStack {
                 Text(range(review)).font(.headline)
                 Spacer()
-                Text("This week").foregroundStyle(Color.keptAccent)
-                Text("Last week").foregroundStyle(secondary)
+                if review.firstDay == review.today {
+                    Text("Today").foregroundStyle(Color.keptAccent)
+                } else {
+                    Text("This week").foregroundStyle(Color.keptAccent)
+                    Text("Last week").foregroundStyle(secondary)
+                }
             }.font(.caption.weight(.medium))
             ForEach(review.habits) { row in
-                let pair = [row.currentClosed.met, row.previous.met]
+                let pair = review.firstDay == review.today ? [row.current.met] : [row.currentClosed.met, row.previous.met]
                 habitLink(row) {
                     HStack(spacing: 13) {
                         Image(systemName: row.habit.icon).foregroundStyle(row.habit.color.color(in: habitTheme)).frame(width: 24)
                         VStack(alignment: .leading, spacing: 6) {
                             Text(row.habit.name).font(.subheadline.weight(.medium))
-                            ForEach(0..<2, id: \.self) { i in
+                            ForEach(pair.indices, id: \.self) { i in
                                 GeometryReader { proxy in
                                     Capsule().fill(i == 0 ? row.habit.color.color(in: habitTheme) : secondary.opacity(0.34))
                                         .frame(width: proxy.size.width * CGFloat(pair[i]) / CGFloat(maxDays))
                                 }.frame(height: 5)
                             }
                         }
-                        Text("\(pair[0])").font(.headline).frame(width: 26)
-                        Text("\(pair[1])").font(.headline).foregroundStyle(secondary).frame(width: 26)
+                        Text("\(pair[0])").font(.headline).frame(minWidth: 26)
+                        if let prior = pair.dropFirst().first {
+                            Text("\(prior)").font(.headline).foregroundStyle(secondary).frame(minWidth: 26)
+                        }
                     }
                 }
             }
@@ -366,7 +161,7 @@ struct WeeklyReviewView: View {
 
     private func habitLink<Content: View>(_ row: WeeklyReview.HabitReview, @ViewBuilder content: () -> Content) -> some View {
         NavigationLink { WeeklyHabitReviewDetail(review: row, today: today) } label: {
-            content().frame(maxWidth: .infinity).contentShape(Rectangle())
+            content().frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityIdentifier("weeklyReview.habit.\(row.id)")
     }
@@ -376,7 +171,8 @@ struct WeeklyReviewView: View {
             Text("Time since").font(.headline)
             VStack(spacing: 0) {
                 ForEach(ItemOrdering.trackers(trackerRecords.map(\.snapshot))) { tracker in
-                    let duration = ElapsedDuration(from: tracker.currentStart, to: .now)
+                    let status = TimeSinceStatus(start: tracker.currentStart, now: .now)
+                    let duration = status.duration
                     let color = tracker.color.color(in: habitTheme)
                     NavigationLink {
                         WeeklyTrackerReviewContent(tracker: tracker, week: review.week, dayBoundary: dayBoundary) {
@@ -384,11 +180,11 @@ struct WeeklyReviewView: View {
                         }
                     } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: DesignStudy.trackerIcon(tracker.name)).foregroundStyle(color)
+                            Image(systemName: tracker.displayIcon).foregroundStyle(color)
                                 .frame(width: 32,height: 32).background(color.opacity(0.12),in: RoundedRectangle(cornerRadius: 10))
                             Text(tracker.name).font(.subheadline.weight(.medium))
                             Spacer()
-                            Text("\(duration.days)d \(duration.hours)h").font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(color)
+                            Text(status.isScheduled ? "Scheduled" : "\(duration.days)d \(duration.hours)h").font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(color)
                             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(secondary)
                         }.frame(minHeight: 57)
                     }.buttonStyle(.plain).accessibilityIdentifier("weeklyReview.tracker.\(tracker.id)")

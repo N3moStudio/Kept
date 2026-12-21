@@ -5,31 +5,29 @@ final class SettingsPresentationUITests: KeptUITestCase {
     func testPauseOneHabitAndResumeIt() {
         let app = launchApp(seedProduction: true, seedForScreenshots: true)
         openSettingsPage("settings.vacation", in: app)
-        let selector = elements(withIdentifierPrefix: "vacation.select.", in: app).firstMatch
+        let selector = app.buttons["plan.pick.0"].firstMatch
         XCTAssertTrue(selector.waitForExistence(timeout: 10))
-        let id = String(selector.identifier.dropFirst("vacation.select.".count))
-        // SwiftUI identifies the entire labeled row as a switch. Tap its actual thumb.
-        let control = selector.switches.firstMatch
-        if control.exists {
-            control.tap()
-        } else {
-            selector.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        }
-        let pause = app.buttons["vacation.pause"]
+        selector.tap()
+        let next = app.buttons["plan.next"].firstMatch
+        scrollTo(next, in: app)
+        scrollClearOfTabBar(next, in: app)
+        XCTAssertTrue(next.isEnabled)
+        next.tap()
+        let mode = app.segmentedControls["plan.mode"]
+        XCTAssertTrue(mode.waitForExistence(timeout: 10))
+        XCTAssertTrue(mode.buttons["Same dates"].isSelected)
+        capture(app, "vacation-same-dates")
+        let pause = app.buttons["plan.save"].firstMatch
         scrollTo(pause, in: app)
         scrollClearOfTabBar(pause, in: app)
-        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: pause)
-        wait(for: [enabled], timeout: 10)
         XCTAssertTrue(pause.isEnabled)
         pause.tap()
-        app.swipeDown()
-        let resume = app.buttons["vacation.resume.\(id)"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        let resume = app.buttons["plan.end.0"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 10))
         capture(app, "vacation-one-habit")
         resume.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["vacation.select.\(id)"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(selector.waitForExistence(timeout: 10))
     }
-
 
     @MainActor
     func testAboutShowsReleaseVersionAndBuild() throws {
@@ -81,29 +79,29 @@ final class SettingsPresentationUITests: KeptUITestCase {
         tapTab(.settings, in: app)
         capture(app, "settings-kit-overview")
         openSettingsPage(AccessibilityID.Settings.appearanceRow, in: app)
-        let muted = app.buttons[AccessibilityID.Settings.habitThemeRow("muted")].firstMatch
-        scrollTo(muted, in: app)
-        muted.tap()
-        XCTAssertTrue(muted.isSelected)
+        let tide = app.buttons[AccessibilityID.Settings.habitThemeRow("tide")].firstMatch
+        scrollTo(tide, in: app)
+        tide.tap()
+        XCTAssertTrue(tide.isSelected)
         XCTAssertTrue(app.navigationBars["Appearance"].exists)
-        capture(app, "settings-muted")
+        capture(app, "settings-tide")
         tapTab(.today, in: app)
         waitForTodayRows(in: app)
-        capture(app, "today-muted")
+        capture(app, "today-tide")
         tapTab(.settings, in: app)
         XCTAssertTrue(app.navigationBars["Appearance"].exists, "Palette changes must keep the navigation stack.")
-        XCTAssertTrue(muted.isSelected)
-        let sage = app.buttons[AccessibilityID.Settings.habitThemeRow("monochromeSage")].firstMatch
-        scrollTo(sage, in: app)
-        sage.tap()
+        XCTAssertTrue(tide.isSelected)
+        let iris = app.buttons[AccessibilityID.Settings.habitThemeRow("iris")].firstMatch
+        scrollTo(iris, in: app)
+        iris.tap()
         XCTAssertFalse(app.buttons["appearance.surface.solid"].exists)
-        capture(app, "settings-sage")
+        capture(app, "settings-iris")
         app.terminate()
         app = launchApp(resetState: false)
         openSettingsPage(AccessibilityID.Settings.appearanceRow, in: app)
-        let savedSage = app.buttons[AccessibilityID.Settings.habitThemeRow("monochromeSage")].firstMatch
-        scrollTo(savedSage, in: app)
-        XCTAssertTrue(savedSage.isSelected)
+        let savedIris = app.buttons[AccessibilityID.Settings.habitThemeRow("iris")].firstMatch
+        scrollTo(savedIris, in: app)
+        XCTAssertTrue(savedIris.isSelected)
         goBack(in: app)
         XCTAssertTrue(app.navigationBars["Settings"].exists)
         openSettingsPage("settings.importExport", in: app)

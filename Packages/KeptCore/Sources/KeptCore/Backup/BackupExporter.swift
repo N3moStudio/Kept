@@ -91,7 +91,9 @@ public struct DefaultBackupExporter: BackupExporting {
             remindersEnabled: habit.remindersEnabled,
             reminderHour: habit.reminderHour,
             reminderMinute: habit.reminderMinute,
-            completions: completions
+            completions: completions,
+            options: habit.options == HabitOptions() ? nil : habit.options,
+            sortOrder: habit.sortOrder == 0 ? nil : habit.sortOrder
         )
     }
 }

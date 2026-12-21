@@ -37,6 +37,9 @@ final class DayCompletionCelebrationTests: KeptUITestCase {
         tapTab(.today, in: app)
         createHabit(named: "Stretch", in: app)
         waitForTodayRows(in: app)
+        app.buttons["today.layout"].firstMatch.tap()
+        app.buttons["List"].firstMatch.tap()
+        waitForTodayRows(in: app)
 
         let rows = todayRows(in: app)
         // SwiftUI can expose both the List cell and the combined row

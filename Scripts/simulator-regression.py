@@ -140,6 +140,10 @@ def test_command(root, udid):
 
 
 def shard_for(test_class, method):
+    if test_class == "VacationPlanStudyTests":
+        return "vacation-" + method.removeprefix("test").lower()
+    if test_class == "ThemeScreensTests":
+        return "theme-" + method.removeprefix("test").lower()
     if test_class == "TodaySplitLayoutTests":
         return "ipad"
     if "FilesImport" in test_class:
@@ -204,7 +208,7 @@ def plan_from_identifiers(identifiers):
     old_ipad_paste = f"{UI_TARGET}/PasteImportTests/testHistoryPastePreviewCancelAndRepeatImport"
     if not settings or old_ipad_paste not in expected:
         raise RuntimeError("Could not resolve existing dark-mode or iPad checks from XCTest.")
-    dark_cards = {test for test in expected if test.endswith(("/testDarkCardsPresetRestoresThePreviewAndPersists", "/testCapturePersonalScreens"))}
+    dark_cards = {test for test in expected if test.endswith(("/testDefaultDarkCardsAndThemePersist", "/testCapturePersonalScreens"))}
     if len(dark_cards) != 2:
         raise RuntimeError("Missing the Dark Cards or personal screenshot journey.")
     shards["appearance-dark"] = settings | dark_cards
@@ -213,6 +217,8 @@ def plan_from_identifiers(identifiers):
     # infer that an iOS 18 runtime or a specific hardware size was installed.
     shards["compact"] = settings | shards["timers"]
     shards["large"] = settings | shards["review-report"]
+    for profile in ("compact", "ipad"):
+        shards[profile].update(shards["theme-kept"] | shards["vacation-together"])
     for name, tests in excluded.items():
         if name == "ScreenshotTests":
             shards["screenshots-dark"] = {method for method in tests if "Dark" in method}

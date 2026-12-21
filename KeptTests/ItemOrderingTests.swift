@@ -6,11 +6,54 @@ import KeptCore
 @Suite("Saved item ordering") @MainActor
 struct ItemOrderingTests {
     private func container(url: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KeptSchemaV9.self)
+        let schema = Schema(versionedSchema: KeptSchemaV10.self)
         let config = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) }
             ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self, configurations: config)
             .usingExplicitTestSaves()
+    }
+
+    @Test("A new tracker gets an unused icon even after every regular icon has been used")
+    func suggestions() {
+        var icons = Set<String>()
+        for _ in 0..<(TimeSinceTracker.symbols.count + 2) {
+            let suggestion = TimeSinceTracker.suggestedIcon(excluding: icons)
+            #expect(!icons.contains(suggestion))
+            icons.insert(suggestion)
+            #expect(TimeSinceTracker(name: "Test", icon: suggestion).displayIcon == suggestion)
+        }
+    }
+
+    @Test("V9 trackers keep their resets and order when icons are introduced")
+    func migrateV9() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("v9.store")
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let id = UUID(), resetID = UUID()
+        do {
+            let schema = Schema(versionedSchema: KeptSchemaV9.self)
+            let config = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let old = try ModelContainer(for: schema, configurations: config).usingExplicitTestSaves()
+            let tracker = KeptSchemaV7.TimeSinceRecord(id: id, name: "Scroll", startedAt: start, color: .mint)
+            tracker.sortOrder = 3
+            old.mainContext.insert(tracker)
+            old.mainContext.insert(KeptSchemaV7.TimeSinceResetRecord(id: resetID, date: start.addingTimeInterval(10), tracker: tracker))
+            try old.mainContext.save()
+        }
+        do {
+            let db = try container(url: url)
+            var tracker = try #require(db.mainContext.fetch(FetchDescriptor<TimeSinceRecord>()).first?.snapshot)
+            #expect(tracker.id == id && tracker.sortOrder == 3 && tracker.icon == nil)
+            #expect(tracker.resets.first?.id == resetID)
+            tracker.icon = "book.fill"
+            try TimeSinceStore().save(tracker, in: db.mainContext)
+        }
+        let reopened = try container(url: url)
+        let value = try #require(reopened.mainContext.fetch(FetchDescriptor<TimeSinceRecord>()).first?.snapshot)
+        #expect(value.displayIcon == "book.fill")
+        #expect(value.resets.first?.id == resetID)
     }
 
     @Test("Moving a section leaves other-section slots intact")

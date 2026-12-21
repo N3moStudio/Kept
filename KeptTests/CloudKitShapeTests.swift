@@ -29,6 +29,7 @@ struct CloudKitShapeTests {
             ("V7", Schema(versionedSchema: KeptSchemaV7.self)),
             ("V8", Schema(versionedSchema: KeptSchemaV8.self)),
             ("V9", Schema(versionedSchema: KeptSchemaV9.self)),
+            ("V10", Schema(versionedSchema: KeptSchemaV10.self)),
         ]
     }
 

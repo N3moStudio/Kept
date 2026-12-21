@@ -6,6 +6,10 @@ struct TimeSinceEditor: View {
     let tracker: TimeSinceTracker?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Environment(\.habitTheme) private var theme
+    @Query private var trackers: [TimeSinceRecord]
+    @State private var initialized = false
+    @State private var icon = "hourglass"
     @State private var name = ""
     @State private var start: Date = .now
     @State private var color: HabitColor = .green
@@ -25,6 +29,16 @@ struct TimeSinceEditor: View {
                     Text("Starts now, or choose a date and time below.")
                 }
                 Section {
+                    DisclosureGroup {
+                        HabitIconPicker(selection: $icon, tint: color, symbols: TimeSinceTracker.symbols)
+                    } label: {
+                        Label {
+                            Text("Icon")
+                        } icon: {
+                            Image(systemName: icon).foregroundStyle(color.color(in: theme))
+                        }
+                    }
+                    .accessibilityIdentifier("timeSince.icon")
                     DisclosureGroup("Start date & color") {
                         DatePicker("Start", selection: $start, in: ...latestStart, displayedComponents: [.date, .hourAndMinute])
                             .accessibilityIdentifier("timeSince.start")
@@ -49,9 +63,15 @@ struct TimeSinceEditor: View {
                 }
             }
             .onAppear {
+                guard !initialized else { return }
+                initialized = true
+                let used = Set(trackers.map { $0.snapshot.displayIcon })
+                icon = tracker?.displayIcon ?? TimeSinceTracker.suggestedIcon(excluding: used)
                 name = tracker?.name ?? ""
                 start = tracker?.startedAt ?? .now
-                color = tracker?.color ?? .green
+                let colors = Dictionary(grouping: trackers, by: { $0.color }).mapValues { $0.count }
+                let fewest = HabitColor.allCases.map { colors[$0, default: 0] }.min() ?? 0
+                color = tracker?.color ?? HabitColor.allCases.filter { colors[$0, default: 0] == fewest }.randomElement() ?? .purple
                 nameFocused = tracker == nil
             }
             .alert("Couldn't save tracker", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -68,6 +88,7 @@ struct TimeSinceEditor: View {
         value.name = name
         value.startedAt = start
         value.color = color
+        value.icon = icon
         do {
             try TimeSinceStore().save(value, in: context)
             dismiss()

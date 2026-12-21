@@ -4,6 +4,7 @@ import KeptCore
 
 struct TimeSinceDetailView: View {
     let trackerID: UUID
+    @Environment(\.habitTheme) private var theme
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
@@ -34,8 +35,15 @@ struct TimeSinceDetailView: View {
                     List {
                         Section {
                             VStack(alignment: .leading, spacing: 16) {
-                                Text(value.name).font(.title2.weight(.semibold))
-                                    .fixedSize(horizontal: false, vertical: true)
+                                HStack(spacing: 12) {
+                                    let tint = value.color.color(in: theme)
+                                    Image(systemName: value.displayIcon).foregroundStyle(tint)
+                                        .frame(width: 36, height: 36)
+                                        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                                        .accessibilityHidden(true)
+                                    Text(value.name).font(.title2.weight(.semibold))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                                 VStack(alignment: .leading, spacing: 10) {
                                     Text(elapsedHeading)
                                         .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)

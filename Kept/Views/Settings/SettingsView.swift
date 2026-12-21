@@ -25,11 +25,9 @@ struct SettingsView: View {
                         SettingsRow(title: "Day & week", symbol: "calendar")
                     }.accessibilityIdentifier("settings.calendar")
                     NavigationLink {
-                        if DesignStudy.splitDates { VacationPlanView() }
-                        else { VacationModeView() }
+                        VacationPlanView()
                     } label: {
-                        if DesignStudy.splitDates { VacationPlanLabel() }
-                        else { BreakStudyLabel() }
+                        VacationPlanLabel()
                     }.accessibilityIdentifier("settings.vacation")
                     NavigationLink { NotificationSettingsView() } label: {
                         SettingsRow(title: "Notifications", symbol: "bell")

@@ -14,7 +14,7 @@ struct DevModeControllerTests {
         let storeURL = tempDir.appendingPathComponent("TendelmDev.sqlite")
 
         let factory: () -> ModelContainer = {
-            let schema = Schema(versionedSchema: KeptSchemaV9.self)
+            let schema = Schema(versionedSchema: KeptSchemaV10.self)
             return try! ModelContainer(
                 for: schema,
                 migrationPlan: KeptMigrationPlan.self,

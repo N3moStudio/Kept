@@ -106,6 +106,7 @@ public struct DefaultBackupImporter: BackupImporting {
                         remindersEnabled: habitBackup.remindersEnabled,
                         reminderHour: habitBackup.reminderHour,
                         reminderMinute: habitBackup.reminderMinute,
+                        sortOrder: habitBackup.sortOrder ?? 0,
                         options: habitBackup.options ?? .init()
                     )
                     context.insert(newRecord)
@@ -168,6 +169,7 @@ public struct DefaultBackupImporter: BackupImporting {
         record.remindersEnabled = backup.remindersEnabled
         record.reminderHour = backup.reminderHour
         record.reminderMinute = backup.reminderMinute
+        if let order = backup.sortOrder { record.sortOrder = order }
         if let options = backup.options { record.options = options }
     }
 }

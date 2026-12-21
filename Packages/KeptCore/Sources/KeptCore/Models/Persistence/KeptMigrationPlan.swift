@@ -5,7 +5,7 @@ import SwiftData
 /// oldest-to-newest; `stages` bridges each consecutive pair.
 public enum KeptMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [KeptSchemaV1.self, KeptSchemaV2.self, KeptSchemaV3.self, KeptSchemaV4.self, KeptSchemaV5.self, KeptSchemaV6.self, KeptSchemaV7.self, KeptSchemaV8.self, KeptSchemaV9.self]
+        [KeptSchemaV1.self, KeptSchemaV2.self, KeptSchemaV3.self, KeptSchemaV4.self, KeptSchemaV5.self, KeptSchemaV6.self, KeptSchemaV7.self, KeptSchemaV8.self, KeptSchemaV9.self, KeptSchemaV10.self]
     }
 
     public static var stages: [MigrationStage] {
@@ -26,7 +26,8 @@ public enum KeptMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: KeptSchemaV5.self, toVersion: KeptSchemaV6.self),
             .lightweight(fromVersion: KeptSchemaV6.self, toVersion: KeptSchemaV7.self),
             .lightweight(fromVersion: KeptSchemaV7.self, toVersion: KeptSchemaV8.self),
-            .lightweight(fromVersion: KeptSchemaV8.self, toVersion: KeptSchemaV9.self)
+            .lightweight(fromVersion: KeptSchemaV8.self, toVersion: KeptSchemaV9.self),
+            .lightweight(fromVersion: KeptSchemaV9.self, toVersion: KeptSchemaV10.self)
         ]
     }
 }

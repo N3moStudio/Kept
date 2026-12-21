@@ -9,6 +9,10 @@ final class VacationPlanStudyTests: KeptUITestCase {
         for index in indexes { tap(app, "plan.pick.\(index)") }
         shot(app, "pick")
         tap(app, "plan.next")
+        let mode = app.segmentedControls["plan.mode"]
+        XCTAssertTrue(mode.waitForExistence(timeout: 15))
+        XCTAssertTrue(mode.buttons["Same dates"].isSelected)
+        XCTAssertFalse(mode.buttons["Per habit"].isSelected)
         shot(app, "shared")
         return app
     }

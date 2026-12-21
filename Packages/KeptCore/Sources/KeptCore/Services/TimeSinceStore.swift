@@ -34,6 +34,7 @@ public struct TimeSinceStore {
         record.startedAt = tracker.startedAt
         record.color = tracker.color
         record.sortOrder = tracker.sortOrder
+        if let icon = tracker.icon { record.icon = icon }
         for event in record.resets ?? [] where !incomingIDs.contains(event.id) {
             context.delete(event)
         }

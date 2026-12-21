@@ -7,7 +7,7 @@ import KeptCore
 struct TimeSincePersistenceTests {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)
     private func memoryStore() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KeptSchemaV9.self)
+        let schema = Schema(versionedSchema: KeptSchemaV10.self)
         return try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
             configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)).usingExplicitTestSaves()
     }
@@ -104,12 +104,17 @@ struct TimeSincePersistenceTests {
     @Test("JSON and CSV round-trip multiple trackers, reset history and special names")
     func backupRoundTrip() throws {
         let source = try memoryStore()
-        var first = TimeSinceTracker(name: "Tea, \"late\"\n🌿", startedAt: start, color: .teal)
+        var first = TimeSinceTracker(name: "Tea, \"late\"\n🌿", startedAt: start, color: .teal, icon: "cup.and.saucer.fill")
         try first.reset(at: start.addingTimeInterval(600))
         try first.reset(at: start.addingTimeInterval(3600))
         let second = TimeSinceTracker(name: "Scrolling", startedAt: start, color: .purple)
         try TimeSinceStore().save(first, in: source.mainContext)
         try TimeSinceStore().save(second, in: source.mainContext)
+        var options = HabitOptions()
+        options.setUnit("pages")
+        options.vacations = [HabitVacation(start: start, end: start.addingTimeInterval(172800), calendar: .current)]
+        source.mainContext.insert(HabitRecord(name: "Read", type: .counter(target: 10), sortOrder: 5, options: options))
+        try source.mainContext.save()
         let exporter = DefaultBackupExporter()
         let document = try exporter.export(from: source.mainContext)
         let json = try DefaultBackupImporter().parse(data: exporter.encode(document))
@@ -118,9 +123,13 @@ struct TimeSincePersistenceTests {
             let destination = try memoryStore()
             let summary = try DefaultBackupImporter().apply(decoded, to: destination.mainContext)
             #expect(summary.newTrackers == 2)
+            let habit = try #require(destination.mainContext.fetch(FetchDescriptor<HabitRecord>()).first)
+            #expect(habit.options == options)
+            #expect(habit.sortOrder == 5)
             let values = try destination.mainContext.fetch(FetchDescriptor<TimeSinceRecord>()).map(\.snapshot)
             #expect(values.first { $0.id == first.id }?.orderedResets == first.orderedResets)
             #expect(values.first { $0.id == first.id }?.name == first.name)
+            #expect(values.first { $0.id == first.id }?.icon == first.icon)
             #expect(values.first { $0.id == second.id }?.color == .purple)
             let repeatSummary = try DefaultBackupImporter().apply(decoded, to: destination.mainContext)
             #expect(repeatSummary.updatedTrackers == 2)
@@ -193,14 +202,14 @@ struct TimeSincePersistenceTests {
         }
         let tracker = TimeSinceTracker(name: "Scrolling", startedAt: start)
         do {
-            let schema = Schema(versionedSchema: KeptSchemaV9.self)
+            let schema = Schema(versionedSchema: KeptSchemaV10.self)
             let container = try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
                 configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)).usingExplicitTestSaves()
             #expect(try container.mainContext.fetch(FetchDescriptor<HabitRecord>()).first?.name == "Read")
             #expect(try container.mainContext.fetchCount(FetchDescriptor<CompletionRecord>()) == 1)
             try TimeSinceStore().save(tracker, in: container.mainContext)
         }
-        let schema = Schema(versionedSchema: KeptSchemaV9.self)
+        let schema = Schema(versionedSchema: KeptSchemaV10.self)
         let reopened = try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
             configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)).usingExplicitTestSaves()
         #expect(try reopened.mainContext.fetch(FetchDescriptor<TimeSinceRecord>()).first?.snapshot == tracker)

@@ -8,7 +8,7 @@ import KeptCore
 @MainActor
 struct CompleteHabitIntentTests {
     private func makeContainer() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KeptSchemaV9.self)
+        let schema = Schema(versionedSchema: KeptSchemaV10.self)
         return try ModelContainer(
             for: schema,
             migrationPlan: KeptMigrationPlan.self,

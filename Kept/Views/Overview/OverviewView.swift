@@ -116,7 +116,7 @@ struct OverviewView: View {
                 completions: records.flatMap { ($0.completions ?? []).compactMap(\.snapshot) },
                 logicalToday: now, calendar: calendar, frequencyEvaluator: frequencyEvaluator
             ) {
-                WeekEntryStudy(review: review)
+                WeekEntryCard(review: review)
             } else {
                 Label("This Week", systemImage: "calendar")
             }

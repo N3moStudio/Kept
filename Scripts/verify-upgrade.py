@@ -43,7 +43,7 @@ def launch(*args):
     sim("terminate", BUNDLE)
 
 
-def digest(file, require_v9=False):
+def digest(file, require_v10=False):
     if not file.is_file():
         raise RuntimeError("Missing synthetic database")
     result = {}
@@ -52,9 +52,12 @@ def digest(file, require_v9=False):
                   if re.fullmatch(r"Z[A-Z0-9]+RECORD", name)]
         for table in sorted(tables):
             fields = [row[1] for row in db.execute(f'PRAGMA table_info("{table}")')]
-            if table == 'ZHABITRECORD' and require_v9:
+            if table == 'ZHABITRECORD' and require_v10:
                 assert {'ZTIMERSESSIONDATA','ZOPTIONSDATA'}.issubset(fields), 'Store did not migrate to v9'
             columns = [k for k in fields if k not in ('Z_PK','Z_ENT','Z_OPT','ZTIMERSESSIONDATA','ZOPTIONSDATA')]
+            if table == 'ZTIMESINCERECORD' and require_v10:
+                assert 'ZICON' in fields, 'Store did not migrate to v10'
+                columns.remove('ZICON')
             assert columns and all(re.fullmatch(r'[A-Z0-9_]+', c) for c in columns)
             rows = db.execute(f'SELECT {",".join(sorted(columns))} FROM "{table}"').fetchall()
             result[table] = dict(count=len(rows), hash=hashlib.sha256(
@@ -114,10 +117,10 @@ def main():
     assert digest(retained_store()) == previous, "Store changed before first launch"
     for stage in ('upgrade', 'restart'):
         launch()
-        updated = digest(retained_store(), require_v9=True)
+        updated = digest(retained_store(), require_v10=True)
         print(json.dumps({"stage":stage, "records":updated}))
         assert previous == updated, f"Record mismatch on {stage}"
-    print("Verified simulator containers and v7-to-v9 synthetic store. No device signature claim.")
+    print("Verified simulator containers and v7-to-v10 synthetic store. No device signature claim.")
 
 
 if __name__ == "__main__":
