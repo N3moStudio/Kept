@@ -1,0 +1,51 @@
+name: Kept 32 · appearance-dark
+on:
+  push:
+    branches: [qa/kept-32-appearance-dark]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [appearance-dark]
+    runs-on: xcode-27
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 0135ccd00049b4c315fea672f18fb60b329a6c5b
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50891498006
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Recheck the original simulator app and unchanged tests
+        env:
+          SHARD: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          tar -xzf "$RUNNER_TEMP/simulator-products/simulator-products.tar.gz" -C "$RUNNER_TEMP/simulator-products"
+          python3 Scripts/simulator-regression.py "$SHARD" "$RUNNER_TEMP/simulator-products" "$RUNNER_TEMP/evidence"
+      - name: Verify Today history colors above the tab bar
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          xcrun xcresulttool export attachments --path evidence/Tests.xcresult --output-path captures
+          python3 "$GITHUB_WORKSPACE/Scripts/export-screens.py"
+          swift -O "$GITHUB_WORKSPACE/Scripts/check-dark-cards.swift" "$RUNNER_TEMP/preview/dark-cards-today.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-journey-results-${{ matrix.name }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 4
+
