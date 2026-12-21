@@ -158,7 +158,7 @@ struct VacationPlanView: View {
             if !plans.isEmpty {
                 Button("Back to vacation mode") { clearDraft() }
             }
-            Text("What needs a break?").font(.custom("Fraunces-Regular", size: 29))
+            Text("What needs a break?").font(.custom("Fraunces-Regular", size: 29)).fontDesign(nil)
             Text("Choose habits, then set the same dates or different ones for each.")
                 .font(.subheadline).foregroundStyle(muted)
             HStack {
@@ -188,7 +188,7 @@ struct VacationPlanView: View {
                     symbol(record)
                     Spacer()
                     Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                        .font(.title3).foregroundStyle(on ? color : muted.opacity(0.6))
+                        .font(.system(size: 20, weight: .medium)).foregroundStyle(on ? color : muted)
                 }
                 Text(record.name).font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.keptForeground).lineLimit(typeSize.isAccessibilitySize ? nil : 2).fixedSize(horizontal: false, vertical: true)
@@ -201,7 +201,7 @@ struct VacationPlanView: View {
 
     private var review: some View {
         VStack(alignment: .leading, spacing: gap) {
-            Text("When are you away?").font(.custom("Fraunces-Regular", size: 29))
+            Text("When are you away?").font(.custom("Fraunces-Regular", size: 29)).fontDesign(nil)
             Picker("Dates", selection: $individual) {
                 Text("Same dates").tag(false)
                 Text("Per habit").tag(true)
@@ -297,7 +297,7 @@ struct VacationPlanView: View {
         return VStack(alignment: .leading, spacing: 9) {
             Label(count == 1 ? "1 habit paused" : "\(count) habits paused", systemImage: "beach.umbrella")
                 .font(.headline).foregroundStyle(tint)
-            Text(title).font(.custom("Fraunces-Regular", size: 28)).accessibilityIdentifier("plan.headline")
+            Text(title).font(.custom("Fraunces-Regular", size: 28)).fontDesign(nil).accessibilityIdentifier("plan.headline")
             Text(explanation).font(.subheadline).foregroundStyle(muted)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(17)
             .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 21))
@@ -336,7 +336,7 @@ struct VacationPlanView: View {
     }
     private func symbol(_ record: HabitRecord) -> some View {
         let color = record.color.color(in: theme)
-        return Image(systemName: record.icon).foregroundStyle(color)
+        return StudioIcon(symbol: record.icon, color: color)
             .frame(width: 32, height: 32).background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
     }
     private var note: some View {

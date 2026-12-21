@@ -33,6 +33,7 @@ struct MetricsChip: View {
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Color.keptForegroundSecondary)
         }
+        .fontDesign(nil)
     }
 }
 

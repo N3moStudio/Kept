@@ -1,0 +1,60 @@
+name: Kept • check revised size controls
+on:
+  push:
+    branches: [qa/kept-31-drag]
+permissions:
+  contents: read
+# Supersede the previous build 31 run after the reproducible iPad failure.
+concurrency:
+  group: simulator-regression-refs/heads/kept/build-31
+  cancel-in-progress: true
+jobs:
+  preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [drag]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build and capture the simulator
+        env:
+          STUDY: ThemeScreensTests/testKept
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          UDID=$(python3 -c 'import runpy,pathlib,os; print(runpy.run_path("Scripts/simulator-regression.py")["simulator_destination"]("iPhone", pathlib.Path(os.environ["RUNNER_TEMP"])))' | tee /dev/stderr | tail -1)
+          xcrun simctl bootstatus "$UDID" -b > "$RUNNER_TEMP/boot.log"
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl ui "$UDID" appearance dark
+          xcodebuild test -project Kept.xcodeproj -scheme Kept -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/Study.xcresult" -collect-test-diagnostics never \
+            -only-testing:"KeptUITests/$STUDY" -only-testing:KeptUITests/VacationPlanStudyTests/testTogether -only-testing:KeptUITests/StudioInterfaceTests -only-testing:KeptTests/SettingsPresentationTests -only-testing:KeptTests/AppPaletteTests \
+            > "$RUNNER_TEMP/Study.log" 2>&1 || { grep -E -m 20 'error: -\[|swift:[0-9]+.*error:|Test Case .*failed' "$RUNNER_TEMP/Study.log" || true; tail -50 "$RUNNER_TEMP/Study.log"; exit 1; }
+          tail -20 "$RUNNER_TEMP/Study.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drag-log
+          path: ${{ runner.temp }}/Study.log
+          retention-days: 4
+      - name: Collect original screenshots only
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          xcrun xcresulttool export attachments --path Study.xcresult --output-path captures
+          python3 "$GITHUB_WORKSPACE/Scripts/export-screens.py"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.revision }}
+          path: ${{ runner.temp }}/preview/*.png
+          if-no-files-found: warn
+          retention-days: 14

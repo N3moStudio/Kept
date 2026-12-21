@@ -61,7 +61,12 @@ struct SettingsIdentityLabel: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 5 + scale.extraTextSpacing) {
-                Text("Appearance").font(.title2.bold()).foregroundStyle(Color.keptForeground)
+                ViewThatFits(in: .horizontal) {
+                    Text("Appearance").font(.title2.bold()).fixedSize()
+                    Text("Appearance").font(.headline).fixedSize()
+                    Text("Appearance").font(.subheadline.bold())
+                }
+                .foregroundStyle(Color.keptForeground)
                 (Text(displayName) + Text(verbatim: " · ") + Text(activePalette.name))
                     .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
             }.fixedSize(horizontal: false, vertical: true)

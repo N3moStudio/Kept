@@ -122,14 +122,16 @@ struct WeeklyReviewView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Goals met through yesterday").font(.subheadline.weight(.medium)).foregroundStyle(secondary)
                 line {
-                    Text("\(current)").font(.custom("Fraunces-Regular",size: 48))
+                    Text("\(current)").font(.custom("Fraunces-Regular",size: 48)).fontDesign(nil)
                     Text("vs \(previous) last week").font(.subheadline).foregroundStyle(secondary)
                     if !stacked { Spacer() }
                     Text(current == previous ? "Even" : String(format: "%+d", current - previous))
                         .font(.headline).foregroundStyle(Color.keptAccent).padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Color.keptAccent.opacity(0.12), in: Capsule())
                 }
-            }.padding(gap).background(surface, in: RoundedRectangle(cornerRadius: 20))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(gap).background(surface, in: RoundedRectangle(cornerRadius: 20))
         }
     }
 
@@ -139,30 +141,50 @@ struct WeeklyReviewView: View {
             line {
                 Text(range(review)).font(.headline)
                 if !stacked { Spacer() }
-                if review.firstDay == review.today {
-                    Text("Today").foregroundStyle(Color.keptAccent)
-                } else {
-                    Text("This week").foregroundStyle(Color.keptAccent)
-                    Text("Last week").foregroundStyle(secondary)
+                if !typeSize.isAccessibilitySize {
+                    if review.firstDay == review.today {
+                        Text("Today").foregroundStyle(Color.keptAccent)
+                    } else {
+                        Text("This week").foregroundStyle(Color.keptAccent)
+                        Text("Last week").foregroundStyle(secondary)
+                    }
                 }
             }.font(.caption.weight(.medium))
             ForEach(review.habits) { row in
                 let pair = review.firstDay == review.today ? [row.current.met] : [row.currentClosed.met, row.previous.met]
                 habitLink(row) {
-                    HStack(spacing: 13) {
-                        Image(systemName: row.habit.icon).foregroundStyle(row.habit.color.color(in: habitTheme)).frame(width: 24)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(row.habit.name).font(.subheadline.weight(.medium))
-                            ForEach(pair.indices, id: \.self) { i in
-                                GeometryReader { proxy in
-                                    Capsule().fill(i == 0 ? row.habit.color.color(in: habitTheme) : secondary.opacity(0.34))
-                                        .frame(width: proxy.size.width * CGFloat(pair[i]) / CGFloat(maxDays))
-                                }.frame(height: 5)
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 12) {
+                                StudioIcon(symbol: row.habit.icon, color: row.habit.color.color(in: habitTheme))
+                                Text(row.habit.name).font(.headline)
                             }
-                        }
-                        Text("\(pair[0])").font(.headline).frame(minWidth: 26)
-                        if let prior = pair.dropFirst().first {
-                            Text("\(prior)").font(.headline).foregroundStyle(secondary).frame(minWidth: 26)
+                            ForEach(pair.indices, id: \.self) { i in
+                                let title = i == 0 ? (pair.count == 1 ? "Today" : "This week") : "Last week"
+                                let color = i == 0 ? row.habit.color.color(in: habitTheme) : secondary.opacity(0.34)
+                                Text("\(title) · \(pair[i])").font(.subheadline)
+                                GeometryReader { proxy in
+                                    Capsule().fill(color)
+                                        .frame(width: proxy.size.width * CGFloat(pair[i]) / CGFloat(maxDays))
+                                }.frame(height: 6)
+                            }
+                        }.padding(.vertical, 6)
+                    } else {
+                        HStack(spacing: 13) {
+                            StudioIcon(symbol: row.habit.icon, color: row.habit.color.color(in: habitTheme))
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(row.habit.name).font(.subheadline.weight(.medium))
+                                ForEach(pair.indices, id: \.self) { i in
+                                    GeometryReader { proxy in
+                                        Capsule().fill(i == 0 ? row.habit.color.color(in: habitTheme) : secondary.opacity(0.34))
+                                            .frame(width: proxy.size.width * CGFloat(pair[i]) / CGFloat(maxDays))
+                                    }.frame(height: 5)
+                                }
+                            }
+                            Text("\(pair[0])").font(.headline).frame(minWidth: 26)
+                            if let prior = pair.dropFirst().first {
+                                Text("\(prior)").font(.headline).foregroundStyle(secondary).frame(minWidth: 26)
+                            }
                         }
                     }
                 }
@@ -191,7 +213,7 @@ struct WeeklyReviewView: View {
                         }
                     } label: {
                         line {
-                            Image(systemName: tracker.displayIcon).foregroundStyle(color)
+                            StudioIcon(symbol: tracker.displayIcon, color: color)
                                 .frame(width: 32,height: 32).background(color.opacity(0.12),in: RoundedRectangle(cornerRadius: 10))
                             Text(tracker.name).font(.subheadline.weight(.medium))
                             if !stacked { Spacer() }

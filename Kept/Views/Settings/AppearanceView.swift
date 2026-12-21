@@ -3,19 +3,29 @@ import KeptCore
 
 struct AppearanceView: View {
     @AppStorage("personal.appearance") private var appearance: AppAppearance = .dark
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.appearanceAnnouncement) private var announcement
+
+    private var display: some View {
+        Picker("Display", selection: $appearance) {
+            Text("System").tag(AppAppearance.system)
+            Text("Light").tag(AppAppearance.light)
+            Text("Dark").tag(AppAppearance.dark)
+        }
+        .accessibilityIdentifier("appearance.display")
+    }
 
     var body: some View {
         Form {
             Section {
-                Picker("Appearance", selection: $appearance) {
-                    Text("System").tag(AppAppearance.system)
-                    Text("Light").tag(AppAppearance.light)
-                    Text("Dark").tag(AppAppearance.dark)
+                if typeSize.isAccessibilitySize {
+                    display.pickerStyle(.menu)
+                } else {
+                    display.pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("appearance.display")
-            } header: { StudioHeading("Display") }
+            } header: {
+                if !typeSize.isAccessibilitySize { StudioHeading("Display") }
+            }
             .listRowBackground(Color.keptBackgroundSecondary)
             StudioSizeSection(surface: Color.keptBackgroundSecondary, symbolColor: Color.keptAccent)
             HabitThemeSection()

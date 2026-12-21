@@ -219,18 +219,32 @@ struct StudioSizeSection: View {
     @Environment(\.dynamicTypeSize) private var type
     var surface: Color
     var symbolColor: Color
-    private var scale: StudioSize { .read(raw) }
+    // Resizing the Form under the finger can move the track during a drag.
+    // Preview the label immediately and reflow the window on release.
+    @State private var drag: StudioSize?
+    private var scale: StudioSize { drag ?? .read(raw) }
     private var selection: Binding<Double> {
-        Binding(get: { Double(scale.rawValue) }, set: { newValue in
-            if let value = StudioSize(rawValue: Int(newValue.rounded())) { raw = value.rawValue }
+        Binding(get: { Double(scale.rawValue - StudioSize.ultraCompact.rawValue) }, set: { position in
+            guard let choice = StudioSize(rawValue: Int(position.rounded()) + StudioSize.ultraCompact.rawValue)
+            else { return }
+            if drag != nil { drag = choice } else { raw = choice.rawValue }
         })
+    }
+    private func editingChanged(_ editing: Bool) {
+        if editing {
+            drag = scale
+        } else if let choice = drag {
+            drag = nil
+            raw = choice.rawValue
+        }
     }
     private func change(_ step: Int, icon: String, title: LocalizedStringKey) -> some View {
         let next = scale.adjusted(by: step)
         return Button {
             if let next { raw = next.rawValue }
         } label: {
-            Image(systemName: icon).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            Image(systemName: icon).font(.system(size: step < 0 ? 16 : 22, weight: .medium))
+                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text(title))
@@ -252,8 +266,9 @@ struct StudioSizeSection: View {
                 }
                 HStack(spacing: 4) {
                     change(-1, icon: "textformat.size.smaller", title: "Decrease interface size")
-                    Slider(value: selection, in: -2...4, step: 1) { Text("Interface size") }
-                        .labelsHidden().frame(minHeight: 44)
+                    Slider(value: selection, in: 0...6, step: 1, onEditingChanged: editingChanged)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Interface size")
                         .accessibilityValue(Text(scale.title))
                         .accessibilityIdentifier("appearance.interfaceScale")
                     change(1, icon: "textformat.size.larger", title: "Increase interface size")

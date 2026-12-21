@@ -96,8 +96,7 @@ private struct DayStartHourList: View {
                 .listRowBackground(Color.keptBackgroundSecondary)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Color.keptBackground.ignoresSafeArea())
+        .keptSettingsPage()
         .navigationTitle("Day starts at")
     }
 }
