@@ -111,22 +111,15 @@ struct OverviewView: View {
         Button {
             showingWeeklyReview = true
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "calendar")
-                    .foregroundStyle(Color.keptAccent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("This Week").font(.headline)
-                    Text("Review habits and time since")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.keptForegroundSecondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.keptForegroundSecondary)
+            if let review = WeeklyReview(
+                habits: records.map(\.snapshot),
+                completions: records.flatMap { ($0.completions ?? []).compactMap(\.snapshot) },
+                logicalToday: now, calendar: calendar, frequencyEvaluator: frequencyEvaluator
+            ) {
+                WeekEntryStudy(review: review)
+            } else {
+                Label("This Week", systemImage: "calendar")
             }
-            .padding(12)
-            .background(Color.keptBackgroundSecondary, in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("overview.weeklyReview")

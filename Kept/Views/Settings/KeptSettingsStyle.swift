@@ -64,11 +64,10 @@ extension View {
 
 struct SettingsIdentityLabel: View {
     @Environment(\.habitTheme) private var theme
-    @AppStorage("personal.appPalette") private var palette = ""
-    @AppStorage("personal.appearance") private var mode: AppAppearance = .system
+    @AppStorage("personal.appearance") private var mode: AppAppearance = .dark
 
     private var activePalette: HabitTheme {
-        HabitTheme(rawValue: palette)?.current ?? theme.current
+        theme.current
     }
 
     private var displayName: LocalizedStringKey {
@@ -85,13 +84,11 @@ struct SettingsIdentityLabel: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 18))
         layout {
-            Image("AppIconPreviewKept")
-                .resizable().scaledToFit().frame(width: 70, height: 70)
+            StudyIcon(style: DesignStudy.current)
+                .frame(width: 66, height: 66)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("MAKE IT YOURS").font(.caption.weight(.semibold)).tracking(1.2)
-                    .foregroundStyle(Color.keptAccent)
                 Text("Appearance").font(.title2.weight(.bold))
                     .foregroundStyle(Color.keptForeground)
                 (Text(displayName) + Text(verbatim: " · ") + Text(activePalette.name))

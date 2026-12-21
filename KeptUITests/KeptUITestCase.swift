@@ -78,9 +78,11 @@ class KeptUITestCase: XCTestCase {
         scheduledStartOffset: TimeInterval? = nil,
         clipboardText: String? = nil,
         holdDayCompletionCelebration: Bool = false,
-        nativeFilesFixtureFolder: String? = nil
+        nativeFilesFixtureFolder: String? = nil,
+        study: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
+        if let study { app.launchEnvironment["KEPT_STUDY"] = study }
         if let clipboardText { app.launchEnvironment["KEPT_UI_TEST_CLIPBOARD"] = clipboardText }
         if let nativeFilesFixtureFolder {
             app.launchEnvironment["KEPT_UI_TEST_FILES_FOLDER"] = nativeFilesFixtureFolder

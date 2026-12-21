@@ -13,8 +13,7 @@ struct KeptApp: App {
     private var weekStart: WeekStart = WeekStartDefaults.defaultValue
     @AppStorage(HabitThemeDefaults.key, store: HabitThemeDefaults.sharedDefaults)
     private var habitTheme: HabitTheme = HabitThemeDefaults.defaultValue
-    @AppStorage("personal.appPalette") private var appPalette = ""
-    @AppStorage("personal.appearance") private var appearance: AppAppearance = .system
+    @AppStorage("personal.appearance") private var appearance: AppAppearance = .dark
     @AppStorage(AppIconDefaults.key) private var appIcon: AppIcon = AppIconDefaults.defaultValue
     @Environment(\.scenePhase) private var scenePhase
 
@@ -216,10 +215,10 @@ struct KeptApp: App {
         // The score and frequency evaluators answer `.daysPerWeek` over
         // a rolling seven days and are unaffected.
         .environment(\.streakCalculator, DefaultStreakCalculator(calendar: weekCalendar))
-        .environment(\.today, boundary.startOfDay(for: clockMark))
+        .environment(\.today, boundary.startOfDay(for: ProcessInfo.processInfo.environment["KEPT_STUDY"] == nil ? clockMark : DesignStudy.sampleDate))
         .environment(\.dayBoundary, boundary)
         .environment(\.habitTheme, renderedHabitTheme)
-        .environment(\.appTheme, HabitTheme(rawValue: appPalette)?.current)
+        .environment(\.appTheme, renderedHabitTheme)
         .onChange(of: scenePhase) { _, newPhase in
             // Reconciles the pending set every time the app comes
             // to the foreground — handles clock-drift, day-rollover,

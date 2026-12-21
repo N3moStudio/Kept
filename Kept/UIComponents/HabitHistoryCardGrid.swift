@@ -5,7 +5,6 @@ import KeptCore
 /// accessible calendar editor. The header already describes the habit, so
 /// the decorative grid must not override its navigation label or action.
 struct HabitHistoryCardGrid: View {
-    @AppStorage("personal.progressiveShading") private var progressiveShading = false
     let habit: Habit
     let completions: [Completion]
     var compact = false
@@ -97,7 +96,7 @@ struct HabitHistoryCardGrid: View {
         case .future: return .clear
         case .beforeStart, .notDue: return Color.keptHairline.opacity(0.4)
         case .scored(let value), .offSchedule(let value):
-            let amount = HabitHistoryGrid.tintAmount(progress: value, progressive: progressiveShading)
+            let amount = HabitHistoryGrid.tintAmount(progress: value, progressive: true)
             guard amount > 0 else { return .clear }
             return amount == 1 ? habit.color.color(in: theme) : habit.color.tint(amount, in: theme)
         }

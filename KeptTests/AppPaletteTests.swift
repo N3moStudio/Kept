@@ -25,7 +25,7 @@ struct AppPaletteTests {
     }
 
     @Test func fourDistinctPalettesResolveInBothAppearances() {
-        #expect(HabitTheme.selectable == [.kept, .muted, .autumn, .monochromeSage])
+        #expect(HabitTheme.selectable == [.kept, .tide, .iris, .ember])
         for dark in [false, true] {
             let backgrounds = HabitTheme.selectable.map { rgba(.keptBackground, $0, dark) }
             let accents = HabitTheme.selectable.map { rgba(.keptAccent, $0, dark) }
@@ -48,7 +48,7 @@ struct AppPaletteTests {
         let name = "palette-compatibility.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        for legacy in ["classic", "vivid"] {
+        for legacy in ["classic", "vivid", "muted", "autumn", "monochromeSage"] {
             defaults.set(legacy, forKey: HabitThemeDefaults.key)
             #expect(HabitThemeDefaults.renderedTheme(in: defaults) == .kept)
             #expect(defaults.string(forKey: HabitThemeDefaults.key) == legacy)

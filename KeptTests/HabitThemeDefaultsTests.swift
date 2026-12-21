@@ -53,15 +53,15 @@ struct HabitThemeDefaultsTests {
         let (supporter, supporterName) = makeSuite()
         defer { tearDown(name); tearDown(supporterName) }
 
-        HabitThemeDefaults.setTheme(.autumn, in: suite)
-        #expect(HabitThemeDefaults.renderedTheme(in: suite, supporterDefaults: supporter) == .autumn)
+        HabitThemeDefaults.setTheme(.tide, in: suite)
+        #expect(HabitThemeDefaults.renderedTheme(in: suite, supporterDefaults: supporter) == .tide)
 
         SupporterDefaults.setSupporter(true, in: supporter)
-        #expect(HabitThemeDefaults.renderedTheme(in: suite, supporterDefaults: supporter) == .autumn)
+        #expect(HabitThemeDefaults.renderedTheme(in: suite, supporterDefaults: supporter) == .tide)
 
         SupporterDefaults.setSupporter(false, in: supporter)
-        #expect(HabitThemeDefaults.renderedTheme(in: suite, supporterDefaults: supporter) == .autumn)
-        #expect(HabitThemeDefaults.theme(in: suite) == .autumn)
+        #expect(HabitThemeDefaults.renderedTheme(in: suite, supporterDefaults: supporter) == .tide)
+        #expect(HabitThemeDefaults.theme(in: suite) == .tide)
 
         HabitThemeDefaults.setTheme(.classic, in: suite)
         #expect(HabitThemeDefaults.renderedTheme(in: suite, supporterDefaults: supporter) == .kept)

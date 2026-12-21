@@ -33,11 +33,6 @@ struct TimeSinceView: View {
                 } else {
                     let displayedTrackers = trackers
                     List {
-                        Text("One moment at a time.")
-                            .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .moveDisabled(true)
                         ForEach(Array(displayedTrackers.enumerated()), id: \.element.id) { index, tracker in
                             card(tracker, index: index, trackerCount: displayedTrackers.count)
                                 .frame(maxWidth: 620)
@@ -47,11 +42,6 @@ struct TimeSinceView: View {
                                 .listRowInsets(EdgeInsets(top: 7, leading: 16, bottom: 7, trailing: 16))
                         }
 
-                        Text("Hold and drag the handle to reorder. Hold the tracker for Delete.")
-                            .font(.footnote).foregroundStyle(Color.keptForegroundSecondary)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .moveDisabled(true)
                     }
                     .listStyle(.plain)
                     .onDisappear { reorder.cancel() }
@@ -87,7 +77,10 @@ struct TimeSinceView: View {
                 Button { selectedTracker = tracker.id } label: {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .firstTextBaseline) {
-                            Image(systemName: "leaf.fill").foregroundStyle(tracker.color.color(in: theme))
+                            Image(systemName: DesignStudy.trackerIcon(tracker.name))
+                                .foregroundStyle(tracker.color.color(in: theme))
+                                .frame(width: 32, height: 32)
+                                .background(tracker.color.color(in: theme).opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
                                 .accessibilityHidden(true)
                             Text(tracker.name).font(.headline).foregroundStyle(Color.keptForeground)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -104,7 +97,7 @@ struct TimeSinceView: View {
                 .accessibilityIdentifier("timeSince.detail.\(tracker.id)")
                 HStack {
                     Button("Log a reset", systemImage: "arrow.counterclockwise") { reset(tracker.id) }
-                        .buttonStyle(.bordered).tint(Color.keptAccent)
+                        .buttonStyle(.bordered).tint(tracker.color.color(in: theme))
                         .frame(minHeight: 44)
                         .accessibilityHint("Records an occurrence and starts counting again. You can undo it.")
                         .accessibilityIdentifier("timeSince.reset.\(tracker.id)")

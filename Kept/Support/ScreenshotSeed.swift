@@ -36,7 +36,7 @@ enum ScreenshotSeed {
     static func seed(into context: ModelContext, calendar: Calendar = .current) {
         // Through the boundary, so the seeded history lines up with the
         // day Today renders — the same reason `DevModeSeed` does it.
-        let today = DayStartDefaults.boundary(calendar: calendar).startOfDay(for: .now)
+        let today = DayStartDefaults.boundary(calendar: calendar).startOfDay(for: DesignStudy.sampleDate)
         let names = Names.forCurrentLocale()
 
         // 1 — Morning meditation. The hero: it leads the Today list, and

@@ -63,12 +63,9 @@ struct TodayView: View {
     /// `ForEach` identity sees no old → new).
     @State private var quickLog: QuickLogEvent?
     @State private var pendingUndo: CheckInUndo?
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.appTheme) private var appTheme
-    @Environment(\.habitTheme) private var habitTheme
     @State private var arrangingCards = false
     @Environment(\.dynamicTypeSize) private var cardTypeSize
-    @AppStorage("personal.todayLayout") private var todayLayout = "list"
+    @AppStorage("personal.todayLayout") private var todayLayout = "cards"
 
     /// The card in the slot at the bottom of the list, if any — the
     /// Appearance announcement or the tip nudge, never both
@@ -197,12 +194,9 @@ struct TodayView: View {
         .navigationSplitViewStyle(.balanced)
     }
 
-    private var darkCards: Bool {
-        todayLayout == "cards" && colorScheme == .dark
-            && (appTheme ?? habitTheme).current == .kept && habitTheme.current == .kept
-    }
+    private var usesCards: Bool { todayLayout == "cards" }
 
-    private var compactCards: Bool { darkCards && !cardTypeSize.isAccessibilitySize }
+    private var compactCards: Bool { usesCards && !cardTypeSize.isAccessibilitySize }
     private var showsGrips: Bool { !compactCards || arrangingCards }
 
     @ViewBuilder
@@ -224,7 +218,7 @@ struct TodayView: View {
             .background(Color.keptBackground.ignoresSafeArea())
             .navigationTitle(Text("Today"))
             .toolbar {
-                if #available(iOS 26.0, *), darkCards {
+                if #available(iOS 26.0, *), usesCards {
                     ToolbarItem(placement: .largeTitle) {
                         Text("Today")
                             .font(.custom("Fraunces-Regular", size: 34, relativeTo: .largeTitle))

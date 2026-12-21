@@ -338,7 +338,7 @@ nonisolated enum UITestSupport {
             let firstStart = now.addingTimeInterval(-1_069_200)
             let recentReset = TimeSinceReset(date: now.addingTimeInterval(-358_080))
             let first = TimeSinceTracker(name: "Late-night scrolling", startedAt: firstStart,
-                color: .green, resets: [recentReset])
+                color: .purple, resets: [recentReset])
             let second = TimeSinceTracker(name: "Nail biting", startedAt: now.addingTimeInterval(-799_920), color: .blue)
             try? TimeSinceStore().save(first, in: context)
             try? TimeSinceStore().save(second, in: context)
