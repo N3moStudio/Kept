@@ -17,6 +17,7 @@ struct AppearanceView: View {
                 .accessibilityIdentifier("appearance.display")
             }
             .listRowBackground(Color.keptBackgroundSecondary)
+            StudioSizeSection(surface: Color.keptBackgroundSecondary, symbolColor: Color.keptAccent)
             HabitThemeSection()
         }
         .keptSettingsPage()

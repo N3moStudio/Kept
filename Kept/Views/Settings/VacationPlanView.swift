@@ -351,21 +351,11 @@ struct VacationPlanView: View {
     }
     private func action(_ text: String, id: String, enabled: Bool = true, task: @escaping () -> Void) -> some View {
         Button(action: task) {
-            Text(text).font(.headline).frame(maxWidth: .infinity, minHeight: 51)
+            Text(text).multilineTextAlignment(.center)
         }
-        .buttonStyle(PlanActionStyle(enabled: enabled))
+        .buttonStyle(StudioAction(accent: Color.keptAccent, ink: Color.keptBackground))
         .disabled(!enabled)
         .accessibilityIdentifier(id)
-    }
-
-    private struct PlanActionStyle: ButtonStyle {
-        let enabled: Bool
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label
-                .foregroundStyle(enabled ? Color.keptBackground : Color.keptForegroundSecondary)
-                .background(enabled ? Color.keptAccent : Color.keptBackgroundSecondary, in: Capsule())
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
     }
 
     private func clearDraft() {

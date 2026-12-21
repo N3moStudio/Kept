@@ -1,25 +1,15 @@
 import SwiftUI
 import KeptCore
 
-struct SettingsIcon: View {
-    let symbol: String
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(Color.keptAccent)
-            .frame(width: 32, height: 32)
-            .accessibilityHidden(true)
-    }
-}
-
 struct SettingsRow: View {
+    @Environment(\.studioSize) private var scale
     let title: LocalizedStringKey
     let symbol: String
     var subtitle: LocalizedStringKey? = nil
     var body: some View {
-        HStack(spacing: 12) {
-            SettingsIcon(symbol: symbol)
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 14) {
+            StudioIcon(symbol: symbol, color: Color.keptAccent)
+            VStack(alignment: .leading, spacing: 4 + scale.extraTextSpacing) {
                 Text(title).foregroundStyle(Color.keptForeground)
                 if let subtitle {
                     Text(subtitle).font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
@@ -28,7 +18,7 @@ struct SettingsRow: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(1)
-        }.frame(minHeight: 44)
+        }.studioIconRow()
             .accessibilityElement(children: .combine)
     }
 }

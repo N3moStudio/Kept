@@ -4,47 +4,18 @@ import KeptCore
 // Presentation patterns adapted from Native Settings Kit 0.1.0.
 // See UI/NativeSettingsKit/PROVENANCE.md and retained LICENSES.
 // Host colors, preference ownership and navigation stay with Kept.
-enum SettingsTypography {
-    static func compact(_ size: DynamicTypeSize) -> DynamicTypeSize {
-        guard !size.isAccessibilitySize else { return size }
-        let sizes: [DynamicTypeSize] = [.xSmall, .small, .medium, .large, .xLarge, .xxLarge, .xxxLarge]
-        guard let index = sizes.firstIndex(of: size) else { return size }
-        return sizes[max(0, index - 1)]
-    }
-}
-
-private struct SettingsTypographyAppliedKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private extension EnvironmentValues {
-    var settingsTypographyApplied: Bool {
-        get { self[SettingsTypographyAppliedKey.self] }
-        set { self[SettingsTypographyAppliedKey.self] = newValue }
-    }
-}
-
-private struct SettingsAppearanceModifier: ViewModifier {
-    @Environment(\.dynamicTypeSize) private var size
-    @Environment(\.settingsTypographyApplied) private var alreadyApplied
-
-    func body(content: Content) -> some View {
-        content
-            .fontDesign(.rounded)
-            .dynamicTypeSize(alreadyApplied ? size : SettingsTypography.compact(size))
-            .environment(\.settingsTypographyApplied, true)
-    }
-}
-
 private struct SettingsPageModifier: ViewModifier {
+    @Environment(\.studioSize) private var scale
+    let largeTitle: Bool
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         content
             .listStyle(.insetGrouped)
             .listRowSpacing(0)
-            .listSectionSpacing(24)
-            .environment(\.defaultMinListRowHeight, 52)
+            .listSectionSpacing(24 + scale.extraTextSpacing)
+            .listRowSeparatorTint(Color.keptForeground.opacity(0.10))
+            .environment(\.defaultMinListRowHeight, 56)
             .scrollContentBackground(.hidden)
             .background(Color.keptBackground.ignoresSafeArea())
             // Leave control foregrounds semantic so destructive and disabled
@@ -53,17 +24,18 @@ private struct SettingsPageModifier: ViewModifier {
             // iOS owns its navigation material (glass on supported systems,
             // native material on older ones). Content rows remain opaque.
             .toolbarColorScheme(scheme, for: .navigationBar)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(largeTitle ? .large : .inline)
     }
 }
 
 extension View {
-    func keptSettingsAppearance() -> some View { modifier(SettingsAppearanceModifier()) }
-    func keptSettingsPage() -> some View { modifier(SettingsPageModifier()) }
+    func keptSettingsAppearance() -> some View { modifier(StudioPresentation()) }
+    func keptSettingsPage(largeTitle: Bool = false) -> some View { modifier(SettingsPageModifier(largeTitle: largeTitle)) }
 }
 
 struct SettingsIdentityLabel: View {
     @Environment(\.habitTheme) private var theme
+    @Environment(\.studioSize) private var scale
     @AppStorage("personal.appearance") private var mode: AppAppearance = .dark
 
     private var activePalette: HabitTheme {
@@ -80,23 +52,22 @@ struct SettingsIdentityLabel: View {
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        let layout = size.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 18))
-        layout {
-            KeptMark()
-                .frame(width: 66, height: 66)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Appearance").font(.title2.weight(.bold))
-                    .lineLimit(1).minimumScaleFactor(0.55)
-                    .foregroundStyle(Color.keptForeground)
+        HStack(spacing: 15) {
+            if !size.isAccessibilitySize {
+                KeptMark()
+                    .frame(width: 62, height: 62)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 5 + scale.extraTextSpacing) {
+                Text("Appearance").font(.title2.bold()).foregroundStyle(Color.keptForeground)
                 (Text(displayName) + Text(verbatim: " · ") + Text(activePalette.name))
                     .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
             }.fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .padding(.vertical, scale.metric(regular: 16, compact: 14, accessibility: size.isAccessibilitySize))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Appearance")
         .accessibilityValue(Text(displayName) + Text(verbatim: ", ") + Text(activePalette.name))

@@ -24,13 +24,14 @@ struct AppPaletteTests {
         #expect(choices.count == 8)
     }
 
-    @Test func fourDistinctPalettesResolveInBothAppearances() {
-        #expect(HabitTheme.selectable == [.kept, .tide, .iris, .ember])
+    @Test func distinctPalettesResolveInBothAppearances() {
+        #expect(HabitTheme.selectable == [.kept, .tide, .iris, .ember,
+        .porcelain, .sand, .glacier, .afterhours, .ion, .copper, .bloom, .blueprint, .titanium])
         for dark in [false, true] {
             let backgrounds = HabitTheme.selectable.map { rgba(.keptBackground, $0, dark) }
             let accents = HabitTheme.selectable.map { rgba(.keptAccent, $0, dark) }
-            #expect(Set(backgrounds).count == 4)
-            #expect(Set(accents).count == 4)
+            #expect(Set(backgrounds).count == HabitTheme.selectable.count)
+            #expect(Set(accents).count == HabitTheme.selectable.count)
             for theme in HabitTheme.selectable {
                 for surface in [Color.keptBackground, .keptBackgroundSecondary] {
                     for text in [Color.keptForeground, .keptForegroundSecondary, .keptAccent] {

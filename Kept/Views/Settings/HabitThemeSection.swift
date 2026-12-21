@@ -75,6 +75,15 @@ extension HabitTheme {
         case .tide: "Tide"
         case .iris: "Iris"
         case .ember: "Ember"
+        case .porcelain: "Porcelain"
+        case .sand: "Sand"
+        case .glacier: "Glacier"
+        case .afterhours: "Afterhours"
+        case .ion: "Ion"
+        case .copper: "Copper"
+        case .bloom: "Bloom"
+        case .blueprint: "Blueprint"
+        case .titanium: "Titanium"
         default: "Kept"
         }
     }

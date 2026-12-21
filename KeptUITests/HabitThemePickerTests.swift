@@ -165,7 +165,9 @@ final class HabitThemePickerTests: KeptUITestCase {
         let app = launchApp(seedProduction: true, seedForScreenshots: true)
         openAppearance(in: app)
         var paintedPages = Set<Data>()
-        for theme in ["tide", "ember", "iris", "kado"] {
+        let themes = ["kado", "tide", "iris", "ember",
+                      "porcelain", "sand", "glacier", "afterhours", "ion", "copper", "bloom", "blueprint", "titanium"]
+        for theme in themes {
             let row = themeRow(theme, in: app)
             scrollTo(row, in: app)
             scrollClearOfTabBar(row, in: app)
@@ -180,7 +182,7 @@ final class HabitThemePickerTests: KeptUITestCase {
             capture(app, "palette-overview-\(theme)")
             tapTab(.settings, in: app)
         }
-        XCTAssertEqual(paintedPages.count, 4, "Every palette must visibly recolor the page.")
+        XCTAssertEqual(paintedPages.count, themes.count, "Every palette must visibly recolor the page.")
         XCTAssertFalse(themeRow("classic", in: app).exists)
         XCTAssertFalse(themeRow("vivid", in: app).exists)
         XCTAssertFalse(app.buttons["appearance.surface.solid"].exists)
