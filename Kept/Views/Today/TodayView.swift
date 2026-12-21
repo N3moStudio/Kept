@@ -221,7 +221,7 @@ struct TodayView: View {
                 if #available(iOS 26.0, *), usesCards {
                     ToolbarItem(placement: .largeTitle) {
                         Text("Today")
-                            .font(.custom("Fraunces-Regular", size: 34, relativeTo: .largeTitle))
+                            .font(.custom("Fraunces-Regular", size: 34, relativeTo: .largeTitle)).fontDesign(nil)
                             .foregroundStyle(Color.keptForeground)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityAddTraits(.isHeader)

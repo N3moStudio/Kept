@@ -3,8 +3,8 @@ import CoreText
 
 /// Bundled display-serif typography. Fraunces (variable font, SIL OFL)
 /// is loaded on first launch and used for large titles, the HabitDetail
-/// hero name, and the Overview score number. Body chrome stays on
-/// SF Pro via `Font.system(...)`.
+/// hero name, and the Overview score number. Ordinary text follows the studio
+/// rounded system design. Clear that inherited override on custom faces.
 public enum KeptFont {
 
     /// Register the bundled variable font. Idempotent — Swift's
@@ -56,6 +56,7 @@ public extension View {
     func keptDisplay(size: CGFloat = 40, weight: Font.Weight = .regular) -> some View {
         self
             .font(.kept(weight == .regular ? .display : .displayBold, size: size))
+            .fontDesign(nil)
             .kerning(-0.4)
             .foregroundStyle(Color.keptForeground)
     }
@@ -67,6 +68,7 @@ public extension View {
     func keptEyebrow() -> some View {
         self
             .font(.system(size: 11, weight: .semibold, design: .monospaced))
+            .fontDesign(nil)
             .textCase(.uppercase)
             .tracking(1.4)
             .foregroundStyle(Color.keptForegroundSecondary)

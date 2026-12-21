@@ -122,7 +122,7 @@ struct WeeklyReviewView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Goals met through yesterday").font(.subheadline.weight(.medium)).foregroundStyle(secondary)
                 line {
-                    Text("\(current)").font(.custom("Fraunces-Regular",size: 48))
+                    Text("\(current)").font(.custom("Fraunces-Regular",size: 48)).fontDesign(nil)
                     Text("vs \(previous) last week").font(.subheadline).foregroundStyle(secondary)
                     if !stacked { Spacer() }
                     Text(current == previous ? "Even" : String(format: "%+d", current - previous))

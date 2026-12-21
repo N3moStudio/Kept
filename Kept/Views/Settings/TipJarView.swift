@@ -212,7 +212,7 @@ struct TipJarView: View {
     private var thankYou: some View {
         VStack(alignment: .leading, spacing: KeptSpace.s4) {
             Text(verbatim: "ありがとう")
-                .font(.kept(.display, size: 34))
+                .font(.kept(.display, size: 34)).fontDesign(nil)
                 .foregroundStyle(Color.keptAccent)
                 .accessibilityLabel(Text("Thank you"))
             Text("Thank you — truly.")

@@ -158,7 +158,7 @@ struct VacationPlanView: View {
             if !plans.isEmpty {
                 Button("Back to vacation mode") { clearDraft() }
             }
-            Text("What needs a break?").font(.custom("Fraunces-Regular", size: 29))
+            Text("What needs a break?").font(.custom("Fraunces-Regular", size: 29)).fontDesign(nil)
             Text("Choose habits, then set the same dates or different ones for each.")
                 .font(.subheadline).foregroundStyle(muted)
             HStack {
@@ -201,7 +201,7 @@ struct VacationPlanView: View {
 
     private var review: some View {
         VStack(alignment: .leading, spacing: gap) {
-            Text("When are you away?").font(.custom("Fraunces-Regular", size: 29))
+            Text("When are you away?").font(.custom("Fraunces-Regular", size: 29)).fontDesign(nil)
             Picker("Dates", selection: $individual) {
                 Text("Same dates").tag(false)
                 Text("Per habit").tag(true)
@@ -297,7 +297,7 @@ struct VacationPlanView: View {
         return VStack(alignment: .leading, spacing: 9) {
             Label(count == 1 ? "1 habit paused" : "\(count) habits paused", systemImage: "beach.umbrella")
                 .font(.headline).foregroundStyle(tint)
-            Text(title).font(.custom("Fraunces-Regular", size: 28)).accessibilityIdentifier("plan.headline")
+            Text(title).font(.custom("Fraunces-Regular", size: 28)).fontDesign(nil).accessibilityIdentifier("plan.headline")
             Text(explanation).font(.subheadline).foregroundStyle(muted)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(17)
             .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 21))
