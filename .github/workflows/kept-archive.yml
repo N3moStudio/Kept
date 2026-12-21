@@ -1,0 +1,48 @@
+name: Verify build 30 on archive
+on:
+  push:
+    branches: [qa/kept-30-archive]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  archive:
+    name: archive journeys using original build 30
+    runs-on: xcode-27
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50755687571
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Build XCTest runner and reuse the original simulator app
+        run: |
+          set -euo pipefail
+          git diff --exit-code c9c607652ccff0a49a218a4ba4192d456ff8e9e1 HEAD -- Kept Kept.xcodeproj Packages KeptWidgets
+          cd "$RUNNER_TEMP/simulator-products"
+          tar -xzf simulator-products.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          python3 Scripts/simulator-regression.py prepare "$RUNNER_TEMP/DerivedData" "$RUNNER_TEMP/qa"
+          old="$RUNNER_TEMP/simulator-products"
+          build="$RUNNER_TEMP/DerivedData/Build"
+          cmp "$old/test-plan.json" "$build/test-plan.json"
+          mv "$build"/Products/*-iphonesimulator/Kept.app "$RUNNER_TEMP/qa/new.app"
+          mv "$old"/Products/*-iphonesimulator/Kept.app "$build/Products/Debug-iphonesimulator/"
+          python3 Scripts/simulator-regression.py archive "$build" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-journey-results-archive
+          path: ${{ runner.temp }}/evidence
+          retention-days: 4
