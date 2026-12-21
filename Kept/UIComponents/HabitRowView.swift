@@ -171,7 +171,8 @@ struct HabitRowView: View {
                     .rotationEffect(.degrees(-90))
             }
             Image(systemName: habit.icon)
-                .font(.callout.weight(.semibold))
+                .resizable().scaledToFit().fontWeight(.semibold)
+                .frame(width: 20, height: 20)
                 .foregroundStyle(isComplete ? habit.color.onFill(in: habitTheme) : habit.color.onTint(in: habitTheme))
         }
         .animation(reduceMotion ? nil : KeptMotion.base, value: state.progress)
@@ -282,7 +283,7 @@ struct HabitRowView: View {
     /// region reads as one cohesive icon strip.
     private func checkCircle(icon: String, filled: Bool) -> some View {
         Image(systemName: icon)
-            .font(.callout.weight(.semibold))
+            .font(.system(size: 16, weight: .semibold))
             .frame(width: 28, height: 28)
             .background(Circle().fill(filled ? habit.color.color(in: habitTheme) : habit.color.tint(.counterPill, in: habitTheme)))
             .foregroundStyle(filled ? habit.color.onFill(in: habitTheme) : habit.color.onTint(in: habitTheme))
@@ -323,7 +324,7 @@ struct HabitRowView: View {
     private var counterMinusButton: some View {
         Button(action: { onCounterDecrement?() }) {
             Image(systemName: "minus")
-                .font(.callout.weight(.semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(Color.keptPaper200))
                 .foregroundStyle(canDecrement ? Color.keptForeground : Color.keptForegroundSecondary)
@@ -338,7 +339,7 @@ struct HabitRowView: View {
     private var counterPlusButton: some View {
         Button(action: { onCounterIncrement?() }) {
             Image(systemName: "plus")
-                .font(.callout.weight(.semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(emptyCounter ? Color.clear : habit.color.tint(.counterPill, in: habitTheme)))
                 .overlay { if emptyCounter { Circle().strokeBorder(Color.keptForegroundSecondary, lineWidth: 1) } }

@@ -13,6 +13,10 @@ Kept uses the [N3mo Studio conventions](STUDIO-STYLE.md) with Kept artwork, Frau
 | Habit surfaces | Preserve the grid, charts, timer and history geometry. Adapt spacing around them. Stack comparison summaries at large sizes. | Keep both check-in paths, progress shading, individual colors, swipe actions, iPad split view and native popovers. |
 | Widgets | Read the existing shared theme and keep family geometry. | The interface size belongs to the app only. |
 
+Apply `.fontDesign(nil)` to Fraunces titles, the This Week score and explicitly monospaced labels. Otherwise the root’s rounded design can replace the specified face. Check the Today title and numerals on the same device after changing type.
+
+During a slider drag the value label previews each step. Reflow the view tree only on release so the track stays under the finger. The step buttons, reset and accessibility adjustments apply directly. For accessibility text, use the native Display menu and put readable, labeled values beside each week’s bars. Fit symbols into fixed frames separately from text scaling.
+
 ## Palette compatibility
 
 Display stays independent of Theme. Dark and Kept are the original defaults. Keep Kept, Tide, Iris and Ember first, with their original storage keys and color behavior. Keep all five retired values decodable. The nine additions use Kept’s eight original habit color slots. Never rewrite a habit or tracker on theme changes.

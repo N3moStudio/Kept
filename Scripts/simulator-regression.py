@@ -236,6 +236,18 @@ def plan_from_identifiers(identifiers):
                                 ("vacation-together", "vacation-split"), ("timers", "vacation-scheduled"),
                                 ("archive", "review-report"), ("native-files", "completion-history")]:
         shards[destination].update(shards.pop(source))
+    # Keep hardware profiles and system display modes isolated. Consolidate
+    # compatible groups to avoid repeated setup on scarce hosted Mac runners.
+    for destination, source in [
+        ("appearance-dark", "screenshots-dark"),
+        ("studio-light", "screenshots-light"), ("studio-light", "theme-iris"),
+        ("theme-kept", "vacation-together"), ("theme-kept", "studio-interface"),
+        ("archive", "personal-editor"), ("habit-management", "personal-recovery"),
+        ("habit-logging", "day-edit"), ("settings", "timers"),
+    ]:
+        if not shards[destination].isdisjoint(shards[source]):
+            raise RuntimeError(f"Unexpected duplicate execution in {destination} and {source}")
+        shards[destination].update(shards.pop(source))
     if any(not tests for tests in shards.values()):
         raise RuntimeError("An empty UI shard would run the entire test plan.")
     return {
@@ -309,9 +321,8 @@ def test(root, evidence, lane):
     if lane != "unit":
         prepare_ui_simulator(root, evidence, udid, dark=lane in {"appearance-dark", "screenshots-dark", "large"})
     # Remote pickers, screenshots and cold relaunches can span several minutes on hosted devices.
-    longer_journeys = {"native-files", "ipad", "home-widgets", "screenshots-dark", "screenshots-light",
-                       "personal-editor", "review-report"}
-    longer_journeys.update({"studio-interface", "studio-light", "appearance-light"})
+    longer_journeys = {"native-files", "ipad", "home-widgets", "appearance-dark", "archive", "theme-kept",
+                       "studio-light", "appearance-light", "compact", "large", "settings"}
     time_allowance = 1200 if lane in longer_journeys else 720
     result = evidence / "Tests.xcresult"
     failure = None

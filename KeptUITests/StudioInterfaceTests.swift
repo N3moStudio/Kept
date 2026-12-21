@@ -100,5 +100,7 @@ final class StudioInterfaceTests: KeptUITestCase {
         week.tap()
         XCTAssertTrue(app.buttons["weeklyReview.done"].waitForExistence(timeout: 10))
         capture(app, "access-week")
+        app.swipeUp(velocity: .slow)
+        capture(app, "access-week-rows")
     }
 }

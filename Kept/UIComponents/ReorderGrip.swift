@@ -15,7 +15,7 @@ struct ReorderGrip: View {
 
     var body: some View {
         Image(systemName: "line.3.horizontal")
-            .font(.body.weight(.medium))
+            .font(.system(size: 18, weight: .medium))
             .foregroundStyle(Color.keptForegroundSecondary)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())

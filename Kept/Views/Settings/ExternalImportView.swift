@@ -126,7 +126,7 @@ struct ExternalImportView: View {
                 DisclosureGroup("Another app?") {
                     Text("Direct imports from other apps aren't available yet. If your app exports a spreadsheet, you can arrange it in this simple format. Use completed, failed or skipped for the status and YYYY-MM-DD for dates.")
                     Text("habit,date,status,note\nRead,2025-06-15,completed,Five pages")
-                        .font(.footnote.monospaced()).textSelection(.enabled)
+                        .font(.footnote.monospaced()).fontDesign(nil).textSelection(.enabled)
                     Text("An optional habit_id column keeps matching the same habit after you rename it. HabitKit JSON, Loop ZIP, and full database backups aren't supported here.")
                         .font(.footnote).foregroundStyle(Color.keptForegroundSecondary)
                 }
