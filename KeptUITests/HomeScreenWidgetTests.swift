@@ -95,7 +95,9 @@ final class HomeScreenWidgetTests: KeptUITestCase {
         // Unconfigured, the tile shows every habit it has room for. The
         // unpicked habit being there first is what makes its absence
         // afterwards mean something.
-        let candidates = family == .large ? unpickedSeeds : ["Drink water"]
+        // The small tile also shows a subset. Require observed evidence of
+        // at least one excluded habit, whatever the seed's presentation order.
+        let candidates = unpickedSeeds
         let before = waitForVisibleHabits(on: tile, among: candidates)
         guard !before.isEmpty else {
             XCTFail("The fresh \(family) widget showed none of the expected unselected habits: \(candidates).")
