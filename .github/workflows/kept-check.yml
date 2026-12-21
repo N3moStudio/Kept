@@ -1,0 +1,49 @@
+name: Verify tracker icons and first-day layout
+on:
+  push:
+    branches: [qa/kept-27-interface]
+permissions:
+  contents: read
+jobs:
+  preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        study: [TrackerInterfaceTests, RecentlyDeletedUITests/testHoldAndDragSelectsAndDeselectsMultipleRows]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build and capture the simulator
+        env:
+          STUDY: ${{ matrix.study }}
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          UDID=$(python3 -c 'import runpy,pathlib,os; print(runpy.run_path("Scripts/simulator-regression.py")["simulator_destination"]("iPhone", pathlib.Path(os.environ["RUNNER_TEMP"])))' | tee /dev/stderr | tail -1)
+          xcrun simctl bootstatus "$UDID" -b > "$RUNNER_TEMP/boot.log"
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl ui "$UDID" appearance dark
+          xcodebuild test -project Kept.xcodeproj -scheme Kept -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/Study.xcresult" -collect-test-diagnostics never \
+            -only-testing:"KeptUITests/$STUDY" \
+            > "$RUNNER_TEMP/Study.log" 2>&1 || { grep -m 20 'error:' "$RUNNER_TEMP/Study.log" || true; tail -50 "$RUNNER_TEMP/Study.log"; exit 1; }
+          tail -20 "$RUNNER_TEMP/Study.log"
+      - name: Collect original screenshots only
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          xcrun xcresulttool export attachments --path Study.xcresult --output-path captures
+          python3 "$GITHUB_WORKSPACE/Scripts/export-screens.py"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-extra-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/preview/*.png
+          if-no-files-found: warn
+          retention-days: 14
