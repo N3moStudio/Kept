@@ -41,8 +41,7 @@ private struct DayStartPicker: View {
             }
             .accessibilityIdentifier(AccessibilityID.Settings.dayStartPicker)
         } header: {
-            Text("Day")
-                .foregroundStyle(Color.keptForegroundSecondary)
+            StudioHeading("Day")
         } footer: {
             Text(footer)
                 .foregroundStyle(Color.keptForegroundSecondary)

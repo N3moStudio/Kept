@@ -16,6 +16,7 @@ UI_TARGET = "KeptUITests"
 MINIMUM_UNIT_TESTS = 889
 EXCLUDED = {"ScreenshotTests", "HomeScreenWidgetTests"}
 PHONE_CLASSES = {
+    "studio-interface": {"StudioInterfaceTests"},
     "appearance-light": {
         "AppIconPickerTests", "HabitThemePickerTests", "TodayCardSlotTests",
     },
@@ -140,6 +141,8 @@ def test_command(root, udid):
 
 
 def shard_for(test_class, method):
+    if test_class == "HabitThemePickerTests" and method == "testEveryPaletteInLightAppearance":
+        return "studio-light"
     if test_class == "VacationPlanStudyTests":
         return "vacation-" + method.removeprefix("test").lower()
     if test_class == "ThemeScreensTests":
@@ -217,7 +220,9 @@ def plan_from_identifiers(identifiers):
     # infer that an iOS 18 runtime or a specific hardware size was installed.
     shards["compact"] = settings | shards["timers"]
     shards["large"] = settings | shards["review-report"]
+    sizes = {t for t in shards["studio-interface"] if "SevenPositions" in t or "LargestAccessibility" in t}
     for profile in ("compact", "ipad"):
+        shards[profile].update(sizes)
         shards[profile].update(shards["theme-kept"] | shards["vacation-together"])
     for name, tests in excluded.items():
         if name == "ScreenshotTests":
@@ -267,7 +272,7 @@ def prepare(root, evidence):
 def write_summary(evidence, result, lane, expected):
     summary = json.loads(run(
         "xcrun", "xcresulttool", "get", "test-results", "summary", "--path", str(result), "--format", "json",
-        timeout=60,
+        timeout=240,
     ))
     (evidence / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     items = (f"**{lane}**  {summary['passedTests']} passed, {summary['failedTests']} failed, "
@@ -306,7 +311,8 @@ def test(root, evidence, lane):
     # Remote pickers, screenshots and cold relaunches can span several minutes on hosted devices.
     longer_journeys = {"native-files", "ipad", "home-widgets", "screenshots-dark", "screenshots-light",
                        "personal-editor", "review-report"}
-    time_allowance = 900 if lane in longer_journeys else 720
+    longer_journeys.update({"studio-interface", "studio-light", "appearance-light"})
+    time_allowance = 1200 if lane in longer_journeys else 720
     result = evidence / "Tests.xcresult"
     failure = None
     try:

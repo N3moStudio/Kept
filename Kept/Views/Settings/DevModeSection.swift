@@ -37,8 +37,7 @@ struct DevModeSection: View {
                 }
             }
         } header: {
-            Text("Developer")
-                .foregroundStyle(Color.keptForegroundSecondary)
+            StudioHeading("Developer")
         } footer: {
             Text("Replaces your data with a demo dataset. Your real data is safe and returns when you turn this off. Edits made while dev mode is on are discarded the next time you turn it on.")
                 .foregroundStyle(Color.keptForegroundSecondary)

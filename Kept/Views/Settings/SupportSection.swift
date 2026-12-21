@@ -14,18 +14,15 @@ struct SupportSection: View {
 
         Section {
             Link(destination: Self.feedbackURL) {
-                Label("Project & feedback", systemImage: "curlybraces")
+                SettingsRow(title: "Project & feedback", symbol: "curlybraces")
             }
             NavigationLink {
                 ScrollView {
                     Text(Self.notices).font(.footnote).textSelection(.enabled).padding()
-                }.navigationTitle("Credits")
+                }.background(Color.keptBackground.ignoresSafeArea()).navigationTitle("Credits")
             } label: {
-                Label("Credits", systemImage: "info.circle")
+                SettingsRow(title: "Credits", symbol: "info.circle")
             }
-        } header: {
-            Text("About Kept")
-                .foregroundStyle(Color.keptForegroundSecondary)
         }
         .listRowBackground(Color.keptBackgroundSecondary)
     }

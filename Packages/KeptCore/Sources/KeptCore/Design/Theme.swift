@@ -53,6 +53,28 @@ public extension Color {
     static let keptAccent              = keptSage
     static let keptAccentTint          = keptSage100
 
+    /// Foreground paired with Elsepin's filled action. Original Kept palettes
+    /// retain their own knockout color and continue to resolve through UIKit.
+    static let studioOnAccent = Color(UIColor { trait in
+        let dark = trait.userInterfaceStyle == .dark
+        let hex: UInt32
+        switch trait[HabitThemeTrait.self].current {
+        case .glacier: hex = dark ? 0x10243D : 0xFFFFFF
+        case .afterhours: hex = dark ? 0x271440 : 0xFFFFFF
+        case .porcelain: hex = dark ? 0x20272A : 0xFFFFFF
+        case .ion: hex = dark ? 0x182000 : 0xFFFFFF
+        case .copper: hex = dark ? 0x321B0E : 0xFFFFFF
+        case .bloom: hex = dark ? 0x35152A : 0xFFF9FB
+        case .blueprint: hex = dark ? 0x10275C : 0xFFFFFF
+        case .titanium: hex = dark ? 0x202731 : 0xFFFFFF
+        case .sand: hex = dark ? 0x382110 : 0xFFFFFF
+        default: return UIColor(Color.keptBackground).resolvedColor(with: trait)
+        }
+        return UIColor(red: CGFloat(hex >> 16) / 255,
+                       green: CGFloat((hex >> 8) & 255) / 255,
+                       blue: CGFloat(hex & 255) / 255, alpha: 1)
+    })
+
     /// Tinted cards can be stronger than a heatmap's faintest scored cell.
     /// Keep unscheduled days quiet, with Kept's original treatment intact.
     static let keptCalendarEmpty = Color(UIColor { trait in

@@ -3,6 +3,7 @@ import SwiftData
 import KeptCore
 
 struct TimeSinceView: View {
+    @Environment(\.studioSize) private var scale
     @Environment(\.modelContext) private var context
     @Environment(\.habitTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -29,7 +30,7 @@ struct TimeSinceView: View {
                         Text("Name something you want to step away from. We'll keep track of the time.")
                     } actions: {
                         Button("Start a tracker") { showsNew = true }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(StudioAction()).frame(maxWidth: 340)
                     }
                 } else {
                     let displayedTrackers = trackers
@@ -74,7 +75,7 @@ struct TimeSinceView: View {
     private func card(_ tracker: TimeSinceTracker, index: Int, trackerCount: Int) -> some View {
         TimeSinceStartGate(start: tracker.currentStart) { now in
             ZStack(alignment: .topTrailing) {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: scale.metric(regular: 16, compact: 14, accessibility: typeSize.isAccessibilitySize)) {
                 Button { selectedTracker = tracker.id } label: {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .firstTextBaseline) {
@@ -94,7 +95,7 @@ struct TimeSinceView: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(StudioPress())
                 .padding(.trailing, 44)
                 .accessibilityIdentifier("timeSince.detail.\(tracker.id)")
                 HStack {
@@ -116,7 +117,7 @@ struct TimeSinceView: View {
                     Spacer(minLength: 8)
                 }
             }
-            .padding(18)
+            .padding(scale.metric(regular: 18, compact: 17, accessibility: typeSize.isAccessibilitySize))
             .background(Color.keptBackgroundSecondary, in: RoundedRectangle(cornerRadius: 20))
             .contextMenu {
                 Button("Delete", systemImage: "trash", role: .destructive) { moveToRecentlyDeleted(tracker.id) }

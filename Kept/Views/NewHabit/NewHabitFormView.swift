@@ -27,8 +27,7 @@ struct NewHabitFormView: View {
                 typeSection
                 reminderSection
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.keptBackground.ignoresSafeArea())
+            .keptSettingsPage()
             .navigationTitle(model.isEditing
                 ? String(localized: "Edit Habit")
                 : String(localized: "New Habit"))
@@ -79,8 +78,7 @@ struct NewHabitFormView: View {
             HabitColorPicker(selection: $model.color)
             HabitIconPicker(selection: $model.icon, tint: model.color)
         } header: {
-            Text("Appearance")
-                .foregroundStyle(Color.keptForegroundSecondary)
+            StudioHeading("Appearance")
         }
         .listRowBackground(Color.keptBackgroundSecondary)
     }
@@ -114,8 +112,7 @@ struct NewHabitFormView: View {
                 )
             }
         } header: {
-            Text("Frequency")
-                .foregroundStyle(Color.keptForegroundSecondary)
+            StudioHeading("Frequency")
         }
         .listRowBackground(Color.keptBackgroundSecondary)
     }
@@ -155,8 +152,7 @@ struct NewHabitFormView: View {
                 )
             }
         } header: {
-            Text("Type")
-                .foregroundStyle(Color.keptForegroundSecondary)
+            StudioHeading("Type")
         }
         .listRowBackground(Color.keptBackgroundSecondary)
     }
@@ -172,8 +168,7 @@ struct NewHabitFormView: View {
                 )
             }
         } header: {
-            Text("Reminder")
-                .foregroundStyle(Color.keptForegroundSecondary)
+            StudioHeading("Reminder")
         } footer: {
             if model.remindersEnabled {
                 Text(String(localized: "Fires on \(frequencyFooter)"))

@@ -40,6 +40,15 @@ struct WeekEntryCard: View {
 }
 
 struct WeeklyReviewView: View {
+    @Environment(\.studioSize) private var scale
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var gap: CGFloat { scale.metric(regular: 18, compact: 16, accessibility: typeSize.isAccessibilitySize) }
+    private var stacked: Bool { typeSize >= .xxLarge }
+    private var line: AnyLayout {
+        stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+    }
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(\.dayBoundary) private var dayBoundary
@@ -60,7 +69,7 @@ struct WeeklyReviewView: View {
         NavigationStack {
             ScrollView {
                 if let review {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: gap) {
                         heading(review)
                         if review.habits.isEmpty {
                             Text("No habits in this review yet.").foregroundStyle(secondary)
@@ -105,31 +114,31 @@ struct WeeklyReviewView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("A new week").font(.title2.weight(.semibold))
                 Text("Your first comparison will be ready tomorrow.").font(.subheadline).foregroundStyle(secondary)
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(gap)
                 .background(surface, in: RoundedRectangle(cornerRadius: 20))
         } else {
             let current = review.habits.reduce(0) { $0 + $1.currentClosed.met }
             let previous = review.habits.reduce(0) { $0 + $1.previous.met }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Goals met through yesterday").font(.subheadline.weight(.medium)).foregroundStyle(secondary)
-                HStack(alignment: .firstTextBaseline) {
+                line {
                     Text("\(current)").font(.custom("Fraunces-Regular",size: 48))
                     Text("vs \(previous) last week").font(.subheadline).foregroundStyle(secondary)
-                    Spacer()
+                    if !stacked { Spacer() }
                     Text(current == previous ? "Even" : String(format: "%+d", current - previous))
                         .font(.headline).foregroundStyle(Color.keptAccent).padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Color.keptAccent.opacity(0.12), in: Capsule())
                 }
-            }.padding(18).background(surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(gap).background(surface, in: RoundedRectangle(cornerRadius: 20))
         }
     }
 
     private func comparison(_ review: WeeklyReview) -> some View {
         let maxDays = max(1, review.dates(calendar).filter { $0 < today }.count)
-        return VStack(spacing: 13) {
-            HStack {
+        return VStack(alignment: .leading, spacing: gap - 4) {
+            line {
                 Text(range(review)).font(.headline)
-                Spacer()
+                if !stacked { Spacer() }
                 if review.firstDay == review.today {
                     Text("Today").foregroundStyle(Color.keptAccent)
                 } else {
@@ -165,7 +174,7 @@ struct WeeklyReviewView: View {
         NavigationLink { WeeklyHabitReviewDetail(review: row, today: today) } label: {
             content().frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityIdentifier("weeklyReview.habit.\(row.id)")
+        .buttonStyle(StudioPress()).accessibilityIdentifier("weeklyReview.habit.\(row.id)")
     }
 
     private func trackers(_ review: WeeklyReview) -> some View {
@@ -181,16 +190,16 @@ struct WeeklyReviewView: View {
                             WeeklyTrackerReviewDetail(review: $0)
                         }
                     } label: {
-                        HStack(spacing: 10) {
+                        line {
                             Image(systemName: tracker.displayIcon).foregroundStyle(color)
                                 .frame(width: 32,height: 32).background(color.opacity(0.12),in: RoundedRectangle(cornerRadius: 10))
                             Text(tracker.name).font(.subheadline.weight(.medium))
-                            Spacer()
+                            if !stacked { Spacer() }
                             Text(status.isScheduled ? "Scheduled" : "\(duration.days)d \(duration.hours)h").font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(color)
-                            Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(secondary)
-                        }.frame(maxWidth: .infinity, minHeight: 57)
+                            if !stacked { Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(secondary) }
+                        }.frame(maxWidth: .infinity, minHeight: 57, alignment: .leading)
                             .contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityIdentifier("weeklyReview.tracker.\(tracker.id)")
+                    }.buttonStyle(StudioPress()).accessibilityIdentifier("weeklyReview.tracker.\(tracker.id)")
                 }
             }.padding(.horizontal, 13).padding(.vertical, 5).background(surface, in: RoundedRectangle(cornerRadius: 18))
         }

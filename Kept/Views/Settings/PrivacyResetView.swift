@@ -9,7 +9,7 @@ struct PrivacyResetView: View {
     var body: some View {
         Form {
             Section {
-                Label("Saved on this device", systemImage: "iphone")
+                SettingsRow(title: "Saved on this device", symbol: "iphone")
                 Text("Kept doesn't need an account. Your habits and trackers stay on this device.")
                     .foregroundStyle(Color.keptForegroundSecondary)
             }.listRowBackground(Color.keptBackgroundSecondary)
@@ -17,7 +17,7 @@ struct PrivacyResetView: View {
                 Text("Updates keep your data. Importing a backup merges it with what's already saved.")
                 Text("To start fresh, erase the saved data here before importing a different backup.")
                     .foregroundStyle(Color.keptForegroundSecondary)
-            } header: { Text("Updates & restores") }
+            } header: { StudioHeading("Updates & restores") }
             .listRowBackground(Color.keptBackgroundSecondary)
             Section {
                 Button("Erase all data", systemImage: "trash", role: .destructive) { confirming = true }
@@ -28,7 +28,7 @@ struct PrivacyResetView: View {
                         }.accessibilityIdentifier("settings.eraseConfirm")
                         Button("Cancel", role: .cancel) {}
                     } message: { Text("This also empties Recently Deleted. It cannot be undone. Export a backup first if you want to keep anything.") }
-            } header: { Text("Start fresh") }
+            } header: { StudioHeading("Start fresh") }
             footer: {
                 Text("Permanently removes habits, history, trackers, Recently Deleted and app settings. Backups saved in Files and iOS permissions stay unchanged.")
             }

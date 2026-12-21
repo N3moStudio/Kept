@@ -38,7 +38,7 @@ struct TimeSinceEditor: View {
                         Label {
                             Text("Icon")
                         } icon: {
-                            Image(systemName: icon).foregroundStyle(color.color(in: theme))
+                            StudioIcon(symbol: icon, color: color.color(in: theme))
                         }
                     }
                     .accessibilityIdentifier("timeSince.icon")

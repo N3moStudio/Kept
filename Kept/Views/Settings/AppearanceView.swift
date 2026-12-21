@@ -7,7 +7,7 @@ struct AppearanceView: View {
 
     var body: some View {
         Form {
-            Section("Display") {
+            Section {
                 Picker("Appearance", selection: $appearance) {
                     Text("System").tag(AppAppearance.system)
                     Text("Light").tag(AppAppearance.light)
@@ -15,8 +15,9 @@ struct AppearanceView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("appearance.display")
-            }
+            } header: { StudioHeading("Display") }
             .listRowBackground(Color.keptBackgroundSecondary)
+            StudioSizeSection(surface: Color.keptBackgroundSecondary, symbolColor: Color.keptAccent)
             HabitThemeSection()
         }
         .keptSettingsPage()

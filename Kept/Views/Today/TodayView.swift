@@ -330,7 +330,7 @@ struct TodayView: View {
                 } label: {
                     Label("Create your first habit", systemImage: "plus")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(StudioAction()).frame(maxWidth: 340)
             }
         } else {
             let (due, other) = sections

@@ -62,6 +62,8 @@ private struct EditBreak: Identifiable {
 }
 
 struct VacationPlanView: View {
+    @Environment(\.studioSize) private var scale
+    private var gap: CGFloat { scale.metric(regular: 17, compact: 16, accessibility: typeSize.isAccessibilitySize) }
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
     @Environment(\.today) private var today
@@ -111,7 +113,7 @@ struct VacationPlanView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 17) {
+            VStack(alignment: .leading, spacing: gap) {
                 if habits.isEmpty {
                     ContentUnavailableView("No active habits", systemImage: "calendar")
                 } else if !plans.isEmpty && !planning {
@@ -152,7 +154,7 @@ struct VacationPlanView: View {
     }
 
     private var tiles: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: gap) {
             if !plans.isEmpty {
                 Button("Back to vacation mode") { clearDraft() }
             }
@@ -189,16 +191,16 @@ struct VacationPlanView: View {
                         .font(.title3).foregroundStyle(on ? color : muted.opacity(0.6))
                 }
                 Text(record.name).font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.keptForeground).lineLimit(2).minimumScaleFactor(0.8)
+                    .foregroundStyle(Color.keptForeground).lineLimit(typeSize.isAccessibilitySize ? nil : 2).fixedSize(horizontal: false, vertical: true)
             }.padding(12).background(on ? color.opacity(0.17) : card, in: RoundedRectangle(cornerRadius: 17))
                 .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(on ? color : .clear, lineWidth: 1.3))
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        }.buttonStyle(StudioPress()).accessibilityAddTraits(on ? .isSelected : [])
             .accessibilityIdentifier("plan.pick.\(record.sortOrder)")
     }
 
     private var review: some View {
-        VStack(alignment: .leading, spacing: 17) {
+        VStack(alignment: .leading, spacing: gap) {
             Text("When are you away?").font(.custom("Fraunces-Regular", size: 29))
             Picker("Dates", selection: $individual) {
                 Text("Same dates").tag(false)
@@ -230,7 +232,7 @@ struct VacationPlanView: View {
                                 Spacer()
                                 Image(systemName: "pencil").foregroundStyle(tint)
                             }.frame(minHeight: 68).contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityIdentifier("plan.change.\(record.sortOrder)")
+                        }.buttonStyle(StudioPress()).accessibilityIdentifier("plan.change.\(record.sortOrder)")
                     } else {
                         HStack(spacing: 12) {
                             symbol(record)
@@ -258,7 +260,7 @@ struct VacationPlanView: View {
     }
 
     private var dashboard: some View {
-        VStack(alignment: .leading, spacing: 17) {
+        VStack(alignment: .leading, spacing: gap) {
             if let first = paused.first {
                 summary(first)
                 section("Paused", items: paused, future: false)
@@ -321,7 +323,7 @@ struct VacationPlanView: View {
                                 }
                                 Spacer(minLength: 1)
                             }.frame(minHeight: 63).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(StudioPress())
                             .accessibilityIdentifier(future ? "plan.scheduled.\(item.habit.sortOrder)" : "plan.paused.\(item.habit.sortOrder)")
                         Button(future ? "Cancel" : "Resume") {
                             if future { replace(item, with: nil) } else { resume([item]) }
@@ -351,21 +353,11 @@ struct VacationPlanView: View {
     }
     private func action(_ text: String, id: String, enabled: Bool = true, task: @escaping () -> Void) -> some View {
         Button(action: task) {
-            Text(text).font(.headline).frame(maxWidth: .infinity, minHeight: 51)
+            Text(text).multilineTextAlignment(.center)
         }
-        .buttonStyle(PlanActionStyle(enabled: enabled))
+        .buttonStyle(StudioAction())
         .disabled(!enabled)
         .accessibilityIdentifier(id)
-    }
-
-    private struct PlanActionStyle: ButtonStyle {
-        let enabled: Bool
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label
-                .foregroundStyle(enabled ? Color.keptBackground : Color.keptForegroundSecondary)
-                .background(enabled ? Color.keptAccent : Color.keptBackgroundSecondary, in: Capsule())
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
     }
 
     private func clearDraft() {
@@ -453,10 +445,8 @@ private struct BreakEditor: View {
                 Button {
                     save(draft)
                 } label: {
-                    Text(item.existing == nil ? "Done" : "Save changes").font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .foregroundStyle(Color.keptBackground).background(Color.keptAccent, in: Capsule())
-                }.buttonStyle(.plain).accessibilityIdentifier("plan.done")
+                    Text(item.existing == nil ? "Done" : "Save changes")
+                }.buttonStyle(StudioAction()).accessibilityIdentifier("plan.done")
             }
             .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 12)
         }
@@ -487,9 +477,12 @@ private struct BreakDateControls: View {
             } else {
                 DatePicker("First day off", selection: Binding(get: { dates.start }, set: { begin(on: $0) }),
                            in: today..., displayedComponents: .date)
-                HStack(spacing: 18) {
-                    Button("Today") { begin(on: today) }.accessibilityIdentifier("plan.today")
-                    Button("Tomorrow") { begin(on: add(1, to: today)) }.accessibilityIdentifier("plan.tomorrow")
+                let shortcuts = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 18))
+                shortcuts {
+                    Button("Today") { begin(on: today) }.frame(minHeight: 44).accessibilityIdentifier("plan.today")
+                    Button("Tomorrow") { begin(on: add(1, to: today)) }.frame(minHeight: 44).accessibilityIdentifier("plan.tomorrow")
                 }.font(.subheadline.weight(.medium))
             }
             Divider()
@@ -504,10 +497,12 @@ private struct BreakDateControls: View {
                             dates.back = add(days, to: dates.start)
                         } label: {
                             Text(days == 1 ? "1 day" : "\(days) days").font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, minHeight: 40)
-                                .foregroundStyle(active ? Color.keptBackground : Color.keptForeground)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(active ? Color.studioOnAccent : Color.keptForeground)
                                 .background(active ? Color.keptAccent : Color.keptForeground.opacity(0.07), in: Capsule())
-                        }.buttonStyle(.plain).accessibilityIdentifier("plan.days.\(days)")
+                        }.buttonStyle(StudioPress())
+                            .accessibilityAddTraits(active ? .isSelected : [])
+                            .accessibilityIdentifier("plan.days.\(days)")
                     }
                 }
             }

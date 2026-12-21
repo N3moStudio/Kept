@@ -47,8 +47,7 @@ private struct WeekStartPicker: View {
             }
             .accessibilityIdentifier(AccessibilityID.Settings.weekStartPicker)
         } header: {
-            Text("Week")
-                .foregroundStyle(Color.keptForegroundSecondary)
+            StudioHeading("Week")
         } footer: {
             Text("Sets the first day in calendars and weekly streaks. Automatic follows your region.")
                 .foregroundStyle(Color.keptForegroundSecondary)

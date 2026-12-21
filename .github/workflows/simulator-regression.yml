@@ -1,7 +1,7 @@
 name: Simulator regression
 on:
   push:
-    branches: [kept/build-30]
+    branches: [kept/build-31]
     paths-ignore: ['site/**', 'docs/**', 'README.md', 'CONTRIBUTING.md']
   workflow_dispatch:
 
@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 Scripts/check-brand.py
+      - run: python3 Scripts/check-studio.py
       - run: python3 -m py_compile Scripts/simulator-regression.py Scripts/verify-personal-ipa.py Scripts/verify-upgrade.py Scripts/profile-overview.py
       - run: bash -n Scripts/package-personal.sh
       - name: Check offline recovery with a disposable key
@@ -73,13 +74,13 @@ jobs:
         run: bash Scripts/package-personal.sh
       - name: Check the IPA checksum
         run: |
-          file=Kept-1.0.16-build-30.ipa
+          file=Kept-1.0.16-build-31.ipa
           cp .build-personal-*/"$file" "$RUNNER_TEMP/$file"
           shasum -a 256 "$RUNNER_TEMP/$file"
       - name: Upload the verified unsigned IPA directly
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ runner.temp }}/Kept-1.0.16-build-30.ipa
+          path: ${{ runner.temp }}/Kept-1.0.16-build-31.ipa
           archive: false
           if-no-files-found: error
           retention-days: 90
@@ -125,7 +126,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.simulator-products.outputs.phone_matrix) }}
-    runs-on: ${{ contains(fromJSON('["theme-iris","theme-ember","vacation-scheduled","home-widgets","appearance-dark","screenshots-dark","screenshots-light","personal-editor","archive","timers","settings","review-report"]'), matrix.name) && 'xcode-27' || 'macos-26' }}
+    runs-on: ${{ contains(fromJSON('["theme-iris","theme-ember","vacation-scheduled","home-widgets","appearance-dark","screenshots-dark","screenshots-light","studio-light","timers","settings","day-edit"]'), matrix.name) && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 115
     steps:
       - uses: actions/checkout@v5

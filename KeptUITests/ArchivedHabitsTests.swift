@@ -40,6 +40,8 @@ final class ArchivedHabitsTests: KeptUITestCase {
         capture(app, "archived-list-after-unarchive")
 
         tapTab(.today, in: app)
+        waitForTodayRows(in: app)
+        scrollTo(todayRow(habitID, in: app), in: app)
         XCTAssertTrue(
             todayRow(habitID, in: app).waitForExistence(timeout: 10),
             "An unarchived habit should be back on Today."
@@ -62,6 +64,8 @@ final class ArchivedHabitsTests: KeptUITestCase {
 
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "Unarchive should take the row off the list.")
         tapTab(.today, in: app)
+        waitForTodayRows(in: app)
+        scrollTo(todayRow(habitID, in: app), in: app)
         XCTAssertTrue(todayRow(habitID, in: app).waitForExistence(timeout: 10))
     }
 
@@ -121,6 +125,8 @@ final class ArchivedHabitsTests: KeptUITestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "…and the habit should have left it.")
 
         tapTab(.today, in: app)
+        waitForTodayRows(in: app)
+        scrollTo(todayRow(habitID, in: app), in: app)
         XCTAssertTrue(todayRow(habitID, in: app).waitForExistence(timeout: 10))
     }
 

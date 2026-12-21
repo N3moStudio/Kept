@@ -34,7 +34,7 @@ struct ReportExportView: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("report.range")
             } header: {
-                Text("Date range")
+                StudioHeading("Date range")
             } footer: {
                 Text("The range includes today. Your report is a text file with a summary and the saved entries.")
             }
@@ -61,7 +61,7 @@ struct ReportExportView: View {
                     }
                     .accessibilityIdentifier("report.selectAll")
                 } header: {
-                    Text("Items to share")
+                    StudioHeading("Items to share")
                 } footer: {
                     Text("\(selectedCount) selected")
                 }
@@ -95,9 +95,7 @@ struct ReportExportView: View {
             }
         }
         .disabled(exportTask != nil)
-        .scrollContentBackground(.hidden)
-        .background(Color.keptBackground.ignoresSafeArea())
-        .tint(Color.keptAccent)
+        .keptSettingsPage()
         .navigationTitle("Share report")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

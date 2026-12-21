@@ -120,7 +120,7 @@ struct BackupSettingsContainer<Content: View>: View {
                         .accessibilityIdentifier("backup.paste")
                         .disabled(isExporting || presentedSheet != nil || isShowingImporter)
                 }.frame(minHeight: 44)
-            } header: { Text("Import a backup") }
+            } header: { StudioHeading("Import a backup") }
             footer: {
                 Text("Open [json.site](https://json.site), copy the JSON, then tap Done and Paste here.")
                     .environment(\.openURL, OpenURLAction { url in
@@ -145,14 +145,14 @@ struct BackupSettingsContainer<Content: View>: View {
                         .foregroundStyle(Color.keptForegroundSecondary)
                         .accessibilityIdentifier("backup.lastExport")
                 }
-            } header: { Text("Export a backup") }
+            } header: { StudioHeading("Export a backup") }
             footer: { Text("Save your habits, daily history and time-since trackers together.") }
             .listRowBackground(Color.keptBackgroundSecondary)
             Section {
                 NavigationLink { ExternalImportView() } label: {
                     SettingsRow(title: "Import from another app", symbol: "arrow.down.doc")
                 }.accessibilityIdentifier("externalImport.open")
-            } header: { Text("From another app") }
+            } header: { StudioHeading("From another app") }
             footer: { Text("Bring daily history from Streaks, Habitify or a simple CSV.") }
             .listRowBackground(Color.keptBackgroundSecondary)
             Section {
@@ -335,6 +335,7 @@ private struct ImportConfirmSheet: View {
                 } footer: {
                     Text("Habits and completions merge by ID. Matching time-since trackers restore the backup's start date and reset history. Other trackers stay unchanged.")
                 }
+                .listRowBackground(Color.keptBackgroundSecondary)
                 if summary.totalTrackers > 0 {
                     Section {
                         if summary.updatedTrackers > 0 {
@@ -342,8 +343,10 @@ private struct ImportConfirmSheet: View {
                         }
                         labelRow(title: "Time since", total: summary.totalTrackers, new: summary.newTrackers, updated: summary.updatedTrackers)
                     }
+                    .listRowBackground(Color.keptBackgroundSecondary)
                 }
             }
+            .keptSettingsPage()
             .navigationTitle("Review backup")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

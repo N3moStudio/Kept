@@ -21,12 +21,9 @@ struct NotificationsSection: View {
                 Button {
                     openNotificationSettings()
                 } label: {
-                    Label("Open Settings", systemImage: "arrow.up.right.square")
+                    SettingsRow(title: "Open Settings", symbol: "arrow.up.right.square")
                 }
             }
-        } header: {
-            Text("Notifications")
-                .foregroundStyle(Color.keptForegroundSecondary)
         }
         .listRowBackground(Color.keptBackgroundSecondary)
         .task { await refreshStatus() }
@@ -39,12 +36,8 @@ struct NotificationsSection: View {
 
     @ViewBuilder
     private func row(for status: UNAuthorizationStatus) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon(for: status))
-                .font(.title3)
-                .foregroundStyle(iconTint(for: status))
-                .frame(width: 28)
-                .accessibilityHidden(true)
+        HStack(spacing: 14) {
+            StudioIcon(symbol: icon(for: status), color: iconTint(for: status))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title(for: status))
                     .font(.body)
@@ -55,7 +48,7 @@ struct NotificationsSection: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, 2)
+        .studioIconRow()
         .accessibilityElement(children: .combine)
     }
 

@@ -34,9 +34,12 @@ nonisolated public enum HabitTheme: String, CaseIterable, Codable, Sendable, Has
     /// Supporter pack.
     case monochromeSage
     case tide, iris, ember
+    // Add page palettes while keeping the original eight habit colors.
+    case porcelain, sand, glacier, afterhours, ion, copper, bloom, blueprint, titanium
 
     /// Preserve old raw values for upgrades. Retired themes render as Kept.
-    public static let selectable: [HabitTheme] = [.kept, .tide, .iris, .ember]
+    public static let selectable: [HabitTheme] = [.kept, .tide, .iris, .ember,
+        .porcelain, .sand, .glacier, .afterhours, .ion, .copper, .bloom, .blueprint, .titanium]
     public var current: HabitTheme { Self.selectable.contains(self) ? self : .kept }
 
     // Keep color names recognizable when changing the surrounding surfaces.
@@ -51,7 +54,7 @@ nonisolated public enum HabitTheme: String, CaseIterable, Codable, Sendable, Has
     /// The slot's light-mode base.
     public func base(for color: HabitColor) -> OKLCH {
         switch self {
-        case .kept: Self.keptBase(color)
+        case .kept, .porcelain, .sand, .glacier, .afterhours, .ion, .copper, .bloom, .blueprint, .titanium: Self.keptBase(color)
         case .tide, .iris, .ember: adjusted(color, dark: false)
         case .classic: Self.classicBase(color).light
         case .muted: Self.mutedBase(color)
@@ -67,7 +70,7 @@ nonisolated public enum HabitTheme: String, CaseIterable, Codable, Sendable, Has
     public func darkBase(for color: HabitColor) -> OKLCH {
         switch self {
         case .tide, .iris, .ember: return adjusted(color, dark: true)
-        case .kept:
+        case .kept, .porcelain, .sand, .glacier, .afterhours, .ion, .copper, .bloom, .blueprint, .titanium:
             let base = Self.keptBase(color)
             return OKLCH(l: Self.keptDarkLightness, c: base.c, h: base.h)
         case .classic:
@@ -93,7 +96,8 @@ nonisolated public enum HabitTheme: String, CaseIterable, Codable, Sendable, Has
     /// distance, and only these to the hue spacing.
     public var spansHueWheel: Bool {
         switch self {
-        case .kept, .classic, .muted, .vivid, .tide, .iris, .ember: true
+        case .kept, .classic, .muted, .vivid, .tide, .iris, .ember,
+             .porcelain, .sand, .glacier, .afterhours, .ion, .copper, .bloom, .blueprint, .titanium: true
         case .autumn, .monochromeSage: false
         }
     }

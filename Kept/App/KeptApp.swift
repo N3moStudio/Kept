@@ -155,6 +155,7 @@ struct KeptApp: App {
         return WindowGroup {
             rootView
                 .id(resetIdentity)
+                .modifier(StudioPresentation())
                 .preferredColorScheme(appearance.colorScheme)
                 .task { await cloudAccountStatus.refresh() }
                 // A refund granted while the app was closed arrives as a

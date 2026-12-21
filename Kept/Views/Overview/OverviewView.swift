@@ -139,7 +139,7 @@ struct OverviewView: View {
             } label: {
                 Label("Create your first habit", systemImage: "plus")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(StudioAction()).frame(maxWidth: 340)
         }
     }
 

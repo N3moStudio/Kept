@@ -162,10 +162,27 @@ final class HabitThemePickerTests: KeptUITestCase {
     /// Every app palette should be selectable and repaint the visible page.
     @MainActor
     func testEveryPaletteIsSelectableInPersonalEdition() {
+        checkEveryPalette(display: "Dark", prefix: "palette")
+    }
+
+    @MainActor
+    func testEveryPaletteInLightAppearance() {
+        checkEveryPalette(display: "Light", prefix: "sunlit")
+    }
+
+    @MainActor
+    private func checkEveryPalette(display: String, prefix: String) {
+        executionTimeAllowance = 1200
         let app = launchApp(seedProduction: true, seedForScreenshots: true)
         openAppearance(in: app)
+        let modes = app.segmentedControls["appearance.display"]
+        XCTAssertTrue(modes.waitForExistence(timeout: 8))
+        modes.buttons[display].tap()
+        XCTAssertTrue(modes.buttons[display].isSelected)
         var paintedPages = Set<Data>()
-        for theme in ["tide", "ember", "iris", "kado"] {
+        let themes = ["kado", "tide", "iris", "ember",
+                      "porcelain", "sand", "glacier", "afterhours", "ion", "copper", "bloom", "blueprint", "titanium"]
+        for theme in themes {
             let row = themeRow(theme, in: app)
             scrollTo(row, in: app)
             scrollClearOfTabBar(row, in: app)
@@ -175,12 +192,12 @@ final class HabitThemePickerTests: KeptUITestCase {
             let pixels = pagePixel(in: app)
             XCTAssertNotNil(pixels)
             if let pixels { paintedPages.insert(pixels) }
-            capture(app, "palette-page-\(theme)")
+            capture(app, "\(prefix)-page-\(theme)")
             tapTab(.overview, in: app)
-            capture(app, "palette-overview-\(theme)")
+            capture(app, "\(prefix)-overview-\(theme)")
             tapTab(.settings, in: app)
         }
-        XCTAssertEqual(paintedPages.count, 4, "Every palette must visibly recolor the page.")
+        XCTAssertEqual(paintedPages.count, themes.count, "Every palette must visibly recolor the page.")
         XCTAssertFalse(themeRow("classic", in: app).exists)
         XCTAssertFalse(themeRow("vivid", in: app).exists)
         XCTAssertFalse(app.buttons["appearance.surface.solid"].exists)

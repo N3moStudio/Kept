@@ -188,6 +188,7 @@ nonisolated enum UITestSupport {
         // included — in the wrong palette.
         if arguments.contains(Argument.resetState) {
             HabitThemeDefaults.sharedDefaults.removeObject(forKey: HabitThemeDefaults.key)
+            UserDefaults.standard.removeObject(forKey: StudioSize.preference)
             UserDefaults.standard.removeObject(forKey: "personal.appearance")
             UserDefaults.standard.removeObject(forKey: "personal.progressiveShading")
             UserDefaults.standard.removeObject(forKey: "personal.appPalette")

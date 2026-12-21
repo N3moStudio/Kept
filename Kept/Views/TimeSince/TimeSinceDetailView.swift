@@ -192,32 +192,14 @@ struct TimeSinceDetailView: View {
                 Label("Log a reset", systemImage: "arrow.counterclockwise")
             }
         }
-            .buttonStyle(ResetButtonStyle())
+            .buttonStyle(StudioAction())
             .accessibilityIdentifier("timeSince.detail.reset")
             .disabled(now < value.currentStart)
         Button { undoAction = nil; sheet = .previousReset } label: {
             Text("Log a previous reset")
         }
-            .buttonStyle(ResetButtonStyle())
+            .buttonStyle(StudioAction(kind: .secondary, compact: true))
             .accessibilityIdentifier("timeSince.detail.previous")
-    }
-
-    private struct ResetButtonStyle: ButtonStyle {
-        @Environment(\.isEnabled) private var enabled
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label
-                .lineLimit(nil)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 10)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(Color.keptAccent)
-                .background(Color.keptAccent.opacity(configuration.isPressed ? 0.28 : 0.15),
-                            in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .opacity(enabled ? 1 : 0.5)
-                .contentShape(Rectangle())
-        }
     }
 
     private func recordPreviousReset(at date: Date) throws {

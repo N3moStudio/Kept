@@ -24,13 +24,14 @@ struct AppPaletteTests {
         #expect(choices.count == 8)
     }
 
-    @Test func fourDistinctPalettesResolveInBothAppearances() {
-        #expect(HabitTheme.selectable == [.kept, .tide, .iris, .ember])
+    @Test func distinctPalettesResolveInBothAppearances() {
+        #expect(HabitTheme.selectable == [.kept, .tide, .iris, .ember,
+        .porcelain, .sand, .glacier, .afterhours, .ion, .copper, .bloom, .blueprint, .titanium])
         for dark in [false, true] {
             let backgrounds = HabitTheme.selectable.map { rgba(.keptBackground, $0, dark) }
             let accents = HabitTheme.selectable.map { rgba(.keptAccent, $0, dark) }
-            #expect(Set(backgrounds).count == 4)
-            #expect(Set(accents).count == 4)
+            #expect(Set(backgrounds).count == HabitTheme.selectable.count)
+            #expect(Set(accents).count == HabitTheme.selectable.count)
             for theme in HabitTheme.selectable {
                 for surface in [Color.keptBackground, .keptBackgroundSecondary] {
                     for text in [Color.keptForeground, .keptForegroundSecondary, .keptAccent] {
@@ -39,6 +40,21 @@ struct AppPaletteTests {
                         #expect((max(a, b) + 0.05) / (min(a, b) + 0.05) >= 4.5,
                                 "Readable text in \(theme), dark: \(dark)")
                     }
+                }
+            }
+        }
+    }
+
+    @Test func additionalThemesKeepEveryHabitSlotAndReadableButtonText() {
+        for dark in [false, true] {
+            for theme in HabitTheme.selectable {
+                let label = luminance(rgba(.studioOnAccent, theme, dark))
+                let fill = luminance(rgba(.keptAccent, theme, dark))
+                #expect((max(label, fill) + 0.05) / (min(label, fill) + 0.05) >= 4.5)
+            }
+            for theme in HabitTheme.selectable.dropFirst(4) {
+                for slot in HabitColor.allCases {
+                    #expect(rgba(slot.color(in: theme), theme, dark) == rgba(slot.color(in: .kept), .kept, dark))
                 }
             }
         }
