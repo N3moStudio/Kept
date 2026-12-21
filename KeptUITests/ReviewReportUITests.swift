@@ -17,7 +17,8 @@ final class ReviewReportUITests: KeptUITestCase {
         for kind in ["habit", "tracker"] {
             let row = elements(withIdentifierPrefix: "weeklyReview.\(kind).", in: app).firstMatch
             scrollTo(row, in: app)
-            row.tap()
+            XCTAssertGreaterThanOrEqual(row.frame.height, 44)
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             let detail = app.descendants(matching: .any)["weeklyReview.\(kind)Detail"].firstMatch
             XCTAssertTrue(detail.waitForExistence(timeout: 10))
             goBack(in: app)

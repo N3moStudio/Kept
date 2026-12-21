@@ -209,6 +209,12 @@ class KeptUITestCase: XCTestCase {
             return
         }
         button.tap()
+        // During iPad launch the top tab strip may appear before the split
+        // view has finished activating. Verify navigation before scrolling.
+        if !button.isSelected {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            if !button.isSelected { button.tap() }
+        }
     }
 
     @MainActor

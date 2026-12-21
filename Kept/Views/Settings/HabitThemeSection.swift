@@ -3,13 +3,19 @@ import KeptCore
 
 struct HabitThemeSection: View {
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.horizontalSizeClass) private var width
+    private var columnCount: Int {
+        if size.isAccessibilitySize { return 1 }
+        return width == .regular && size < .xxLarge ? 4 : 2
+    }
+
     @AppStorage(HabitThemeDefaults.key, store: HabitThemeDefaults.sharedDefaults)
     private var theme: HabitTheme = HabitThemeDefaults.defaultValue
 
     var body: some View {
         Section {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12),
-                                    count: size.isAccessibilitySize ? 1 : 2), spacing: 12) {
+                                    count: columnCount), spacing: 12) {
                 ForEach(HabitTheme.selectable, id: \.self) { option in
                     tile(option)
                 }
@@ -47,7 +53,7 @@ struct HabitThemeSection: View {
                             }
                         }
                     }
-                }.frame(maxWidth: 180)
+                }.frame(maxWidth: size.isAccessibilitySize ? 260 : .infinity)
             }
             .padding(12)
             .background(Color.keptBackground.inPalette(option), in: RoundedRectangle(cornerRadius: 16))

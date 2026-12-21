@@ -124,7 +124,9 @@ struct VacationPlanView: View {
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(.horizontal, 19).padding(.top, 10).padding(.bottom, 28)
+            .frame(maxWidth: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.keptBackground.ignoresSafeArea())
         .navigationTitle("Vacation mode")
         .navigationBarTitleDisplayMode(.inline)

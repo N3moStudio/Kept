@@ -19,18 +19,18 @@ struct WeekEntryCard: View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("This Week").font(.headline).foregroundStyle(Color.keptForeground)
-                    Text(review.firstDay, format: .dateTime.month(.abbreviated).day())
-                        + Text(" – ") + Text(review.lastDay, format: .dateTime.month(.abbreviated).day())
+                Text(review.firstDay, format: .dateTime.month(.abbreviated).day())
+                    + Text(" – ") + Text(review.lastDay, format: .dateTime.month(.abbreviated).day())
             }
             .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
             Spacer(minLength: 1)
-                HStack(alignment: .bottom, spacing: 4) {
-                    ForEach(review.dates(calendar), id: \.self) { day in
-                        let count = review.habits.filter { row in row.current.entries.contains { $0.day == day && $0.status == .met } }.count
-                        Capsule().fill(Color.keptAccent.opacity(day == review.today ? 1 : 0.55))
-                            .frame(width: 7, height: 4 + 30 * CGFloat(count) / CGFloat(max(6, review.habits.count)))
-                    }
+            HStack(alignment: .bottom, spacing: 4) {
+                ForEach(review.dates(calendar), id: \.self) { day in
+                    let count = review.habits.filter { row in row.current.entries.contains { $0.day == day && $0.status == .met } }.count
+                    Capsule().fill(Color.keptAccent.opacity(day == review.today ? 1 : 0.55))
+                        .frame(width: 7, height: 4 + 30 * CGFloat(count) / CGFloat(max(6, review.habits.count)))
                 }
+            }
             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.keptForegroundSecondary)
         }
         .padding(.horizontal, 16).padding(.vertical, 13)
@@ -71,8 +71,10 @@ struct WeeklyReviewView: View {
                     }
                     .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 32)
                     .frame(maxWidth: 650)
+                    .frame(maxWidth: .infinity)
                 }
             }
+            .frame(maxWidth: .infinity)
             .background(Color.keptBackground.ignoresSafeArea())
             .navigationTitle("This Week").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -186,7 +188,8 @@ struct WeeklyReviewView: View {
                             Spacer()
                             Text(status.isScheduled ? "Scheduled" : "\(duration.days)d \(duration.hours)h").font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(color)
                             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(secondary)
-                        }.frame(minHeight: 57)
+                        }.frame(maxWidth: .infinity, minHeight: 57)
+                            .contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("weeklyReview.tracker.\(tracker.id)")
                 }
             }.padding(.horizontal, 13).padding(.vertical, 5).background(surface, in: RoundedRectangle(cornerRadius: 18))

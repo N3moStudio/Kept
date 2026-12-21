@@ -88,6 +88,7 @@ struct OverviewView: View {
                 }
                 .sheet(isPresented: $showingWeeklyReview) {
                     WeeklyReviewView()
+                        .presentationSizing(.page)
                 }
                 .sheet(isPresented: $showingNewHabit) {
                     NewHabitFormView(model: NewHabitFormModel())
