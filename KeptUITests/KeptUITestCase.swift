@@ -376,18 +376,16 @@ class KeptUITestCase: XCTestCase {
         if tabs.exists, tabs.frame.minY > app.frame.midY, row.frame.maxY > tabs.frame.minY {
             scrollClearOfTabBar(row, in: app)
         }
-        // A split view can expose just the title of the last row. XCTest
-        // reports it as hittable even when the requested center is off screen.
-        // Scroll in the list column, keeping the selected detail untouched.
-        if row.frame.midY > app.frame.maxY - 24 {
-            let x = (row.frame.midX - app.frame.minX) / app.frame.width
-            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.78))
-                .press(forDuration: 0.08, thenDragTo:
-                    app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.46)))
-        }
+        // iPad can show the last card's title while its center is offscreen.
+        // Target the visible label in that case, staying away from the gesture bar.
         XCTAssertTrue(row.isHittable)
-        XCTAssertLessThan(row.frame.midY, app.frame.maxY - 12)
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.5)).tap()
+        let frame = row.frame
+        let visible = frame.intersection(app.frame.insetBy(dx: 0, dy: 18))
+        guard !visible.isNull, visible.height > 10 else {
+            return XCTFail("No reachable portion of the Today card.")
+        }
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: visible.midY - frame.minY)).tap()
     }
 
     /// The English test fixtures have one timer and one counter. Identify the
