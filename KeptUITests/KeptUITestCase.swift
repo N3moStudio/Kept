@@ -376,7 +376,17 @@ class KeptUITestCase: XCTestCase {
         if tabs.exists, tabs.frame.minY > app.frame.midY, row.frame.maxY > tabs.frame.minY {
             scrollClearOfTabBar(row, in: app)
         }
+        // A split view can expose just the title of the last row. XCTest
+        // reports it as hittable even when the requested center is off screen.
+        // Scroll in the list column, keeping the selected detail untouched.
+        if row.frame.midY > app.frame.maxY - 24 {
+            let x = (row.frame.midX - app.frame.minX) / app.frame.width
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.78))
+                .press(forDuration: 0.08, thenDragTo:
+                    app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.46)))
+        }
         XCTAssertTrue(row.isHittable)
+        XCTAssertLessThan(row.frame.midY, app.frame.maxY - 12)
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.5)).tap()
     }
 
