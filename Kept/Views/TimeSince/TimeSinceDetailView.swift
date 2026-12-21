@@ -48,6 +48,8 @@ struct TimeSinceDetailView: View {
                                 VStack(alignment: .leading, spacing: 10) {
                                     Text(elapsedHeading)
                                         .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
+                                        .lineLimit(nil)
+                                        .fixedSize(horizontal: false, vertical: true)
                                     ElapsedTimeLabel(start: value.currentStart, showsSeconds: true)
                                 }
                                 Text(isScheduled

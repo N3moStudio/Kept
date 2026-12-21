@@ -34,12 +34,33 @@ def location():
     return data
 
 
-def launch(*args):
+def launch(*args, store=None):
     pid = sim("launch", BUNDLE, "-uiTestRun", "-uiTestDevMode", "0",
               "-uiTestDevModeConfirmed", "1", *args).rsplit(": ", 1)[-1]
     if not pid.isdigit():
         raise RuntimeError("No simulator app PID")
-    time.sleep(10)
+    if store:
+        start = time.monotonic()
+        last = ''
+        ready = False
+        while time.monotonic() - start < 120:
+            try:
+                with sqlite3.connect(store.as_uri() + "?mode=ro", uri=True, timeout=0.5) as db:
+                    habit = {r[1] for r in db.execute("PRAGMA table_info(ZHABITRECORD)")}
+                    tracker = {r[1] for r in db.execute("PRAGMA table_info(ZTIMESINCERECORD)")}
+                    ready = {"ZTIMERSESSIONDATA", "ZOPTIONSDATA"} <= habit and "ZICON" in tracker
+                    state = (len(habit),len(tracker),ready)
+            except sqlite3.Error as err:
+                state = str(err)
+            if last != state:
+                print(f"Schema check at {time.monotonic()-start:.1f}s: {state}", flush=True)
+                last = state
+            if ready:
+                break
+            time.sleep(1)
+        if not ready:
+            raise RuntimeError("Store did not reach v10 in two minutes")
+    time.sleep(15)
     sim("terminate", BUNDLE)
 
 
@@ -116,7 +137,7 @@ def main():
     sim("install", str(CANDIDATE))
     assert digest(retained_store()) == previous, "Store changed before first launch"
     for stage in ('upgrade', 'restart'):
-        launch()
+        launch(store=retained_store())
         updated = digest(retained_store(), require_v10=True)
         print(json.dumps({"stage":stage, "records":updated}))
         assert previous == updated, f"Record mismatch on {stage}"
