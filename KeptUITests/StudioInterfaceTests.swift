@@ -24,9 +24,22 @@ final class StudioInterfaceTests: KeptUITestCase {
         XCTAssertTrue(app.staticTexts["Large"].waitForExistence(timeout: 5))
         reset.tap()
         XCTAssertTrue(app.staticTexts["Standard"].waitForExistence(timeout: 5))
-        slider.adjust(toNormalizedSliderPosition: 0)
+        // On wide iPad controls, XCTest's approximate normalized adjustment
+        // can stop at the next detent. Drag the thumb to each physical end.
+        let wide = slider.frame.width > 500
+        if wide {
+            drag(slider, from: 4.0 / 6.0, to: 0)
+        } else {
+            slider.adjust(toNormalizedSliderPosition: 0)
+        }
+        capture(app, "size-drag-minimum")
         XCTAssertTrue(app.staticTexts["Ultra compact"].waitForExistence(timeout: 5))
-        slider.adjust(toNormalizedSliderPosition: 1)
+        if wide {
+            drag(slider, from: 0, to: 1)
+        } else {
+            slider.adjust(toNormalizedSliderPosition: 1)
+        }
+        capture(app, "size-drag-maximum")
         XCTAssertTrue(app.staticTexts["Largest"].waitForExistence(timeout: 5))
         tapTab(.today, in: app)
         waitForTodayRows(in: app)
@@ -42,6 +55,15 @@ final class StudioInterfaceTests: KeptUITestCase {
         scrollTo(current, in: app)
         XCTAssertTrue(current.isSelected)
         capture(app, "size-relaunch-glacier")
+    }
+
+    @MainActor private func drag(_ slider: XCUIElement, from start: CGFloat, to end: CGFloat) {
+        let width = slider.frame.width
+        let inset = slider.frame.height / 2
+        let thumbX = inset + start * (width - 2 * inset)
+        let source = slider.coordinate(withNormalizedOffset: CGVector(dx: thumbX / width, dy: 0.5))
+        let edge = slider.coordinate(withNormalizedOffset: CGVector(dx: end, dy: 0.5))
+        source.press(forDuration: 0.3, thenDragTo: edge, withVelocity: .slow, thenHoldForDuration: 0.4)
     }
 
     @MainActor func testSearchBySynonymAndNavigate() {

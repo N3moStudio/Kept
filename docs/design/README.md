@@ -29,6 +29,8 @@ Display stays independent of Theme. Dark and Kept are the original defaults. Kee
 
 [Elsepin-Themes.json](Elsepin-Themes.json) records the source and derived sRGB colors. The app uses compiled values in KeptCore’s `Design/AppPalette.swift`, `Theme.swift` and `HabitTheme.swift`. Preserve the [interface credits](../../StudioNotices.md), [palette terms](../../StudioThemeNotices.md) and the notices in Settings → About Kept → Credits.
 
+[Build 32 review and simulator evidence](REVIEW-32.md)
+
 ## Review a change
 
 1. Run `python3 Scripts/check-studio.py`, `python3 Scripts/check-brand.py` and `git diff --check`. Verify the 14 roles and button foreground in each new variant. Contrast checks cover text, muted text and accent on both surfaces, plus the main button label on its fill.
