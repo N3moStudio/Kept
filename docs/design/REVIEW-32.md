@@ -23,7 +23,7 @@ The original workflow did not finish green. Some hosted Macs were unavailable, a
 | Theme and size comparisons | [Eight checks with the original compiled tests](https://github.com/N3moStudio/Kept/actions/runs/50925542104) |
 | Dark mode | [Eight checks and Today’s color and tab bar check](https://github.com/N3moStudio/Kept/actions/runs/50924514831) |
 | Time Since | [Three focused repeats](https://github.com/N3moStudio/Kept/actions/runs/50935479926) restored the exact reset on iOS 26.5 after the original test missed Undo. A supplemental iOS 27.2 repeat had no available runner. |
-| iPad | [Direct drag and persistence](https://github.com/N3moStudio/Kept/actions/runs/50924392667) passed. The timer pause check, which passed in the first run, failed on that repeat. |
+| iPad | [Direct drag and persistence](https://github.com/N3moStudio/Kept/actions/runs/50924392667) passed. The timer pause check passed on the first run and failed on that repeat. [All 18 iPad checks then passed together](https://github.com/N3moStudio/Kept/actions/runs/50933977881), including pause and resume, both slider endpoints and relaunch. |
 
 Across the original run and repeats, all 136 planned UI executions covering 93 distinct methods have passing results. The original suite reported 917 passed unit tests and one expected SwiftData observation failure. All 82 sample records survived migration and restart. Each of the 26 rendered theme and display combinations had a distinct page color. For the supplied studio choices, 252 compiled values matched the guide and the minimum contrast for the 126 documented pairs was 5.09 to 1.
 
