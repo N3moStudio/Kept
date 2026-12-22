@@ -1,0 +1,59 @@
+name: Kept 32 · repeat the exact reset undo on iOS 26
+on:
+  push:
+    branches: [qa/kept-32-undo-focus]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [undo-focus]
+    runs-on: macos-26
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 0135ccd00049b4c315fea672f18fb60b329a6c5b
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50891498006
+          name: simulator-test-products
+          path: ${{ runner.temp }}/simulator-products
+      - name: Recheck the original simulator app and unchanged tests
+        env:
+          SHARD: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          tar -xzf "$RUNNER_TEMP/simulator-products/simulator-products.tar.gz" -C "$RUNNER_TEMP/simulator-products"
+          python3 - <<'PYTEST'
+          import os,pathlib,runpy
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          driver=runpy.run_path("Scripts/simulator-regression.py")
+          evidence=root/"evidence"
+          evidence.mkdir()
+          build=root/"simulator-products"
+          udid=driver["simulator_destination"]("iPhone",evidence)
+          driver["prepare_ui_simulator"](build,evidence,udid,False)
+          test="KeptUITests/PersonalEditionTests/testHistoryContextDeleteCanUndoExactReset"
+          driver["run"](*driver["test_command"](build,udid),"-only-testing:"+test,"-test-iterations","3",
+                        "-collect-test-diagnostics","never","-resultBundlePath",str(evidence/"Tests.xcresult"),
+                        timeout=1600,log=evidence/"tests.log")
+          log=(evidence/"tests.log").read_text()
+          assert log.count("Test Case '-[KeptUITests.PersonalEditionTests testHistoryContextDeleteCanUndoExactReset]' passed (")==3
+          print("Reviewed 3 complete deletion and undo cycles with the exact assertion.")
+          PYTEST
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: extra-evidence-${{ matrix.name }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 4
+
