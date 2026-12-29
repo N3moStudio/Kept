@@ -23,7 +23,7 @@ struct ContentView: View {
             Tab("Overview", systemImage: "square.grid.2x2", value: 1) {
                 OverviewView()
             }
-            Tab("Time since", systemImage: "leaf", value: 2) {
+            Tab("Trackers", systemImage: "clock.arrow.circlepath", value: 2) {
                 TimeSinceView()
             }
             Tab("Settings", systemImage: "gearshape", value: 3) {

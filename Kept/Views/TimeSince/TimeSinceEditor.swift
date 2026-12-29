@@ -9,7 +9,13 @@ struct TimeSinceEditor: View {
     @Environment(\.habitTheme) private var theme
     @Query private var trackers: [TimeSinceRecord]
     @State private var initialized = false
-    @State private var icon = "hourglass"
+    @State private var pickedIcon: String?
+    @State private var fallback = "hourglass"
+    @State private var usedIcons = Set<String>()
+
+    private var icon: String {
+        pickedIcon ?? HabitIcon.suggestion(for: name, excluding: usedIcons) ?? fallback
+    }
     @State private var name = ""
     @State private var start: Date = .now
     @State private var color: HabitColor = .green
@@ -33,12 +39,13 @@ struct TimeSinceEditor: View {
                 .listRowBackground(Color.keptBackgroundSecondary)
                 Section {
                     DisclosureGroup {
-                        HabitIconPicker(selection: $icon, tint: color, symbols: TimeSinceTracker.symbols)
+                        HabitIconPicker(selection: Binding(get: { icon }, set: { pickedIcon = $0 }), tint: color, symbols: TimeSinceTracker.symbols)
                     } label: {
                         Label {
                             Text("Icon")
                         } icon: {
                             StudioIcon(symbol: icon, color: color.color(in: theme))
+                                .accessibilityIdentifier("tracker.iconPreview")
                         }
                     }
                     .accessibilityIdentifier("timeSince.icon")
@@ -69,7 +76,9 @@ struct TimeSinceEditor: View {
                 guard !initialized else { return }
                 initialized = true
                 let used = Set(trackers.map { $0.snapshot.displayIcon })
-                icon = tracker?.displayIcon ?? TimeSinceTracker.suggestedIcon(excluding: used)
+                usedIcons = used
+                pickedIcon = tracker?.displayIcon
+                fallback = TimeSinceTracker.suggestedIcon(excluding: used)
                 name = tracker?.name ?? ""
                 start = tracker?.startedAt ?? .now
                 let colors = Dictionary(grouping: trackers, by: { $0.color }).mapValues { $0.count }

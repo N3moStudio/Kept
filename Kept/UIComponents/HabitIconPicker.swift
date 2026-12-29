@@ -11,6 +11,15 @@ struct HabitIconPicker: View {
     var tint: HabitColor
     var symbols: [String] = HabitIcon.curated
 
+    @State private var expanded = false
+
+    private var visible: [String] {
+        if expanded { return symbols }
+        var top = Array(symbols.prefix(10))
+        if top.count == 10 && !top.contains(selection) { top[9] = selection }
+        return top
+    }
+
     private let columns = Array(
         repeating: GridItem(.flexible(minimum: 36), spacing: 10),
         count: 5
@@ -18,16 +27,22 @@ struct HabitIconPicker: View {
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(symbols, id: \.self) { icon in
+            ForEach(visible, id: \.self) { icon in
                 Button {
                     selection = icon
                 } label: {
                     cell(for: icon)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(icon)
+                .accessibilityIdentifier(icon)
+                .accessibilityLabel(Text(icon.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " ")))
                 .accessibilityAddTraits(selection == icon ? [.isSelected] : [])
             }
+        }
+        if symbols.count > 10 {
+            Button(expanded ? "Show fewer icons" : "Show all icons") { expanded.toggle() }
+                .buttonStyle(.borderless)
+                .frame(minHeight: 44)
         }
     }
 
@@ -35,7 +50,7 @@ struct HabitIconPicker: View {
         Image(systemName: icon)
             .font(.title3)
             .frame(maxWidth: .infinity)
-            .frame(height: 40)
+            .frame(height: 44)
             .foregroundStyle(selection == icon ? tint.onFill(in: habitTheme) : tint.onTint(in: habitTheme))
             .background {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)

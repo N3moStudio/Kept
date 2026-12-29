@@ -191,3 +191,14 @@ struct WeeklyReview {
         }
     }
 }
+
+extension WeeklyReview {
+    static func change(current: Int, previous: Int) -> String {
+        let difference = current - previous
+        guard difference != 0 else { return String(localized: "Even") }
+        guard previous > 0 else { return "+\(current)" }
+        let percent = Double(abs(difference)) / Double(previous)
+        let amount = percent < 0.005 ? "<1%" : percent.formatted(.percent.precision(.fractionLength(0)))
+        return (difference > 0 ? "↑ " : "↓ ") + amount
+    }
+}

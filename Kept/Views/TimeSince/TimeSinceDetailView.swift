@@ -63,6 +63,10 @@ struct TimeSinceDetailView: View {
                             Text("A reset records what happened. Your earlier time still counts.")
                         }
                         .listRowBackground(Color.keptBackgroundSecondary)
+                        if !isScheduled {
+                            Section { ResetComparison(tracker: value) }
+                                .listRowBackground(Color.keptBackgroundSecondary)
+                        }
                         let groups = Dictionary(grouping: value.orderedResets) { event in
                             calendar.dateInterval(of: .month, for: event.date)?.start ?? event.date
                         }
@@ -111,7 +115,7 @@ struct TimeSinceDetailView: View {
         }
         .background(Color.keptBackground)
         .timeSinceUndo($undoAction, perform: undo)
-        .navigationTitle("Time since")
+        .navigationTitle("Trackers")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

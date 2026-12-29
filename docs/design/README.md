@@ -13,7 +13,7 @@ Kept uses the [N3mo Studio conventions](STUDIO-STYLE.md) with Kept artwork, Frau
 | Habit surfaces | Preserve the grid, charts, timer and history geometry. Adapt spacing around them. Stack comparison summaries at large sizes. | Keep both check-in paths, progress shading, individual colors, swipe actions, iPad split view and native popovers. |
 | Widgets | Read the existing shared theme and keep family geometry. | The interface size belongs to the app only. |
 
-Apply `.fontDesign(nil)` to Fraunces titles, the This Week score and explicitly monospaced labels. Otherwise the root’s rounded design can replace the specified face. Check the Today title and numerals on the same device after changing type.
+Apply `.fontDesign(nil)` to Fraunces titles and explicitly monospaced labels. Otherwise the root’s rounded design can replace the specified face. Check the Today title and rounded weekly numerals on the same device after changing type.
 
 During a slider drag the value label previews each step. Reflow the view tree only on release so the track stays under the finger. The step buttons, reset and accessibility adjustments apply directly. For accessibility text, use the native Display menu and put readable, labeled values beside each week’s bars. Fit symbols into fixed frames separately from text scaling.
 
@@ -40,3 +40,12 @@ Display stays independent of Theme. Dark and Kept are the original defaults. Kee
 5. On a physical device verify VoiceOver order and slider speech, Reduce Motion, signing, live widget refresh and haptics. Keep these checks separate from automated results.
 
 The starting point was Kept 1.0.16 build 30 at `c9c607652` and the Kept Elsepin style package. Future changes should start from the latest app work. Update this guide with any revised choices and keep the studio reference outside app targets.
+
+### Trackers and Today · review 33
+
+- Keep the four tab positions and all stored IDs. The third tab is Trackers. Each elapsed time identifies the most recent reset or, for a new tracker, the start. Timers can span weeks. Only the reset list on the weekly detail is limited to that week.
+- Both tracker detail routes share Between resets. Compare the running timer with positive, finished reset-to-reset intervals. Never include the initial tracking date, open timer, duplicate timestamps or future events in the sample. One gap gets a direct comparison. Two or more show the mean, shortest, longest and a strict count of shorter gaps. Avoid ratings or shaming language.
+- The Today toolbar switches between the existing Cards and List preferences. Cards retain their history grids. The compact List shows the configured week with a color per habit and an accessible count. A date opens its breakdown separately from logging. Keep partial days and unfinished avoidance goals open. Use one fill fraction above ten marks so the ring stays legible.
+- This Week compares the same finished weekdays. Show the actual cutoff, raw totals and percentage change. Use a count when last week was zero. Preserve the opening-day state and labeled stacked bars at large sizes.
+- Suggest icons locally as English names are typed, preserve a manual selection through edits and retain existing legacy fallbacks. Never rotate existing choices. Check both icon previews, the expanded catalog, saved selection after relaunch and the active icons in Vacation Mode. Keep the Settings root unchanged.
+- Run TrackerDesignTests, TrackerDesignUITests, TrackerInterfaceTests and ReviewReportUITests alongside the visual review. Use synthetic history for the comparison screenshots.

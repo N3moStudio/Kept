@@ -239,10 +239,19 @@ struct TodayView: View {
                             }
                         }
                     } label: {
-                        Label("View", systemImage: todayLayout == "cards" ? "rectangle.grid.1x2" : "list.bullet")
+                        Label("View", systemImage: "ellipsis")
                     }
                     .accessibilityValue(todayLayout == "cards" ? Text("Cards") : Text("List"))
                     .accessibilityIdentifier("today.layout")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        todayLayout = usesCards ? "list" : "cards"
+                    } label: {
+                        Label(usesCards ? "Show compact list" : "Show habit grids",
+                              systemImage: usesCards ? "list.bullet" : "square.grid.3x3.fill")
+                    }
+                    .accessibilityIdentifier("today.switchLayout")
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -347,6 +356,12 @@ struct TodayView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 6, trailing: 20))
+                }
+                if !usesCards {
+                    TodayWeekStrip(rows: (due + other).sorted { $0.habit.sortOrder < $1.habit.sortOrder })
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                        .listRowSeparator(.hidden)
                 }
                 if !due.isEmpty {
                     Section {

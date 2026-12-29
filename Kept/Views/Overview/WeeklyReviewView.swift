@@ -105,7 +105,7 @@ struct WeeklyReviewView: View {
         formatter.locale = locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.dateTemplate = "MMMd"
+        formatter.dateTemplate = "MMMMd"
         return formatter.string(from: review.firstDay, to: review.lastDay)
     }
 
@@ -119,19 +119,23 @@ struct WeeklyReviewView: View {
         } else {
             let current = review.habits.reduce(0) { $0 + $1.currentClosed.met }
             let previous = review.habits.reduce(0) { $0 + $1.previous.met }
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Goals met through yesterday").font(.subheadline.weight(.medium)).foregroundStyle(secondary)
+            let yesterday = calendar.date(byAdding: .day, value: -1, to: review.today) ?? review.today
+            VStack(alignment: .leading, spacing: 9) {
+                Text(range(review)).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                Text("Goals met through \(yesterday, format: .dateTime.weekday(.wide))")
+                    .font(.subheadline).foregroundStyle(secondary)
                 line {
-                    Text("\(current)").font(.custom("Fraunces-Regular",size: 48)).fontDesign(nil)
-                    Text("vs \(previous) last week").font(.subheadline).foregroundStyle(secondary)
-                    if !stacked { Spacer() }
-                    Text(current == previous ? "Even" : String(format: "%+d", current - previous))
-                        .font(.headline).foregroundStyle(Color.keptAccent).padding(.horizontal, 12).padding(.vertical, 6)
+                    Text("\(current)").font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    Text("vs. \(previous) last week").font(.subheadline).foregroundStyle(secondary)
+                    if !stacked { Spacer(minLength: 0) }
+                    let change = WeeklyReview.change(current: current, previous: previous)
+                    Text(change).font(.headline).foregroundStyle(Color.keptAccent)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Color.keptAccent.opacity(0.12), in: Capsule())
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(gap).background(surface, in: RoundedRectangle(cornerRadius: 20))
+            .padding(.horizontal, 4)
         }
     }
 
@@ -139,21 +143,21 @@ struct WeeklyReviewView: View {
         let maxDays = max(1, review.dates(calendar).filter { $0 < today }.count)
         return VStack(alignment: .leading, spacing: gap - 4) {
             line {
-                Text(range(review)).font(.headline)
+                Text("Habit").font(.subheadline.weight(.medium)).foregroundStyle(secondary)
                 if !stacked { Spacer() }
-                if !typeSize.isAccessibilitySize {
+                if !stacked {
                     if review.firstDay == review.today {
                         Text("Today").foregroundStyle(Color.keptAccent)
                     } else {
-                        Text("This week").foregroundStyle(Color.keptAccent)
-                        Text("Last week").foregroundStyle(secondary)
+                        Text("This week").frame(width: 63)
+                        Text("Last week").foregroundStyle(secondary).frame(width: 63)
                     }
                 }
             }.font(.caption.weight(.medium))
             ForEach(review.habits) { row in
                 let pair = review.firstDay == review.today ? [row.current.met] : [row.currentClosed.met, row.previous.met]
                 habitLink(row) {
-                    if typeSize.isAccessibilitySize {
+                    if stacked {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 12) {
                                 StudioIcon(symbol: row.habit.icon, color: row.habit.color.color(in: habitTheme))
@@ -170,8 +174,10 @@ struct WeeklyReviewView: View {
                             }
                         }.padding(.vertical, 6)
                     } else {
-                        HStack(spacing: 13) {
+                        HStack(spacing: 8) {
                             StudioIcon(symbol: row.habit.icon, color: row.habit.color.color(in: habitTheme))
+                                .frame(width: 32, height: 32)
+                                .background(row.habit.color.color(in: habitTheme).opacity(0.14), in: Circle())
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(row.habit.name).font(.subheadline.weight(.medium))
                                 ForEach(pair.indices, id: \.self) { i in
@@ -181,9 +187,9 @@ struct WeeklyReviewView: View {
                                     }.frame(height: 5)
                                 }
                             }
-                            Text("\(pair[0])").font(.headline).frame(minWidth: 26)
+                            Text("\(pair[0])").font(.headline).frame(width: 63)
                             if let prior = pair.dropFirst().first {
-                                Text("\(prior)").font(.headline).foregroundStyle(secondary).frame(minWidth: 26)
+                                Text("\(prior)").font(.headline).foregroundStyle(secondary).frame(width: 63)
                             }
                         }
                     }
@@ -201,11 +207,9 @@ struct WeeklyReviewView: View {
 
     private func trackers(_ review: WeeklyReview) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Time since").font(.headline)
+            Text("Since last reset").font(.title3.bold())
             VStack(spacing: 0) {
                 ForEach(ItemOrdering.trackers(trackerRecords.map(\.snapshot))) { tracker in
-                    let status = TimeSinceStatus(start: tracker.currentStart, now: .now)
-                    let duration = status.duration
                     let color = tracker.color.color(in: habitTheme)
                     NavigationLink {
                         WeeklyTrackerReviewContent(tracker: tracker, week: review.week, dayBoundary: dayBoundary) {
@@ -217,7 +221,19 @@ struct WeeklyReviewView: View {
                                 .frame(width: 32,height: 32).background(color.opacity(0.12),in: RoundedRectangle(cornerRadius: 10))
                             Text(tracker.name).font(.subheadline.weight(.medium))
                             if !stacked { Spacer() }
-                            Text(status.isScheduled ? "Scheduled" : "\(duration.days)d \(duration.hours)h").font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(color)
+                            TimelineView(.everyMinute) { tick in
+                                let status = TimeSinceStatus(start: tracker.currentStart, now: tick.date)
+                                VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
+                                    if status.isScheduled {
+                                        Text("Scheduled")
+                                    } else {
+                                        Text(weeklyDuration(status.duration, locale: locale))
+                                        if tracker.resets.isEmpty {
+                                            Text("Since start").font(.caption).foregroundStyle(secondary)
+                                        }
+                                    }
+                                }.font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(color)
+                            }
                             if !stacked { Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(secondary) }
                         }.frame(maxWidth: .infinity, minHeight: 57, alignment: .leading)
                             .contentShape(Rectangle())
@@ -357,6 +373,7 @@ private struct WeeklyHabitReviewDetail: View {
         let formatter = DateComponentsFormatter()
         formatter.allowedUnits = [.hour, .minute, .second]
         formatter.unitsStyle = .abbreviated
+    formatter.maximumUnitCount = 2
         return formatter.string(from: seconds) ?? seconds.formatted()
     }
 }
@@ -395,21 +412,23 @@ private struct WeeklyTrackerReviewDetail: View {
                         Text(review.tracker.startedAt, format: .dateTime.month().day().hour().minute())
                     }
                 } else {
-                    LabeledContent("Current", value: weeklyDuration(review.status.duration, locale: locale))
+                    LabeledContent(review.tracker.resets.isEmpty ? "Since start" : "Since last reset", value: weeklyDuration(review.status.duration, locale: locale))
                 }
-                if let best = review.previousBest, let end = review.previousBestEnd {
+                if review.tracker.resets.count < 2, let best = review.previousBest, let end = review.previousBestEnd {
                     VStack(alignment: .leading, spacing: 4) {
-                        LabeledContent("Previous best", value: weeklyDuration(best, locale: locale))
+                        LabeledContent("Start to first reset", value: weeklyDuration(best, locale: locale))
                         Text("Ended \(end.formatted(date: .abbreviated, time: .shortened))")
                             .font(.footnote)
                             .foregroundStyle(Color.keptForegroundSecondary)
                     }
-                } else {
-                    Text("No previous best yet")
-                        .foregroundStyle(Color.keptForegroundSecondary)
                 }
             }
             .listRowBackground(Color.keptBackgroundSecondary)
+
+            if !review.status.isScheduled {
+                Section { ResetComparison(tracker: review.tracker) }
+                    .listRowBackground(Color.keptBackgroundSecondary)
+            }
 
             Section("Resets this week") {
                 if review.resetsThisWeek.isEmpty {
@@ -440,5 +459,6 @@ private func weeklyDuration(_ elapsed: ElapsedDuration, locale: Locale) -> Strin
     formatter.calendar = calendar
     formatter.allowedUnits = [.day, .hour, .minute]
     formatter.unitsStyle = .abbreviated
+    formatter.maximumUnitCount = 2
     return formatter.string(from: TimeInterval(elapsed.totalSeconds)) ?? String(elapsed.totalSeconds)
 }

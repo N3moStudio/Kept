@@ -1,0 +1,82 @@
+import XCTest
+
+final class TrackerDesignUITests: KeptUITestCase {
+    @MainActor
+    func testCompareFromBothPlaces() {
+        let app = launchApp(seedProduction: true, locale: "en_US", seedForScreenshots: true,
+                            seedTimeSince: true, study: "intervals")
+        waitForTodayRows(in: app)
+        tapTab(.overview, in: app)
+        let button = app.buttons["overview.weeklyReview"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+        let done = app.buttons["weeklyReview.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        capture(app, "review-week")
+        let row = elements(withIdentifierPrefix: "weeklyReview.tracker.", in: app).firstMatch
+        scrollTo(row, in: app)
+        row.tap()
+        let title = app.staticTexts["Between resets"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        capture(app, "review-gaps")
+        goBack(in: app)
+        done.tap()
+        tapTab(.timeSince, in: app)
+        let tracker = elements(withIdentifierPrefix: "timeSince.detail.", in: app).firstMatch
+        XCTAssertTrue(tracker.waitForExistence(timeout: 10))
+        capture(app, "review-trackers")
+        tracker.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        capture(app, "review-tracker-detail")
+    }
+
+    @MainActor
+    func testChangeLayoutsAndRelaunch() {
+        var app = launchApp(seedProduction: true, locale: "en_US", seedForScreenshots: true, study: "intervals")
+        waitForTodayRows(in: app)
+        let toggle = app.buttons["today.switchLayout"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        capture(app, "review-grids")
+        toggle.tap()
+        let day = app.buttons["today.currentDay"]
+        XCTAssertTrue(day.waitForExistence(timeout: 10))
+        capture(app, "review-compact")
+        day.tap()
+        let close = app.buttons["today.closeDay"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        capture(app, "review-day")
+        close.tap()
+        app.terminate()
+        app = launchApp(resetState: false, locale: "en_US", study: "intervals")
+        XCTAssertTrue(app.buttons["today.currentDay"].waitForExistence(timeout: 15))
+        app.buttons["today.switchLayout"].tap()
+        XCTAssertTrue(app.buttons["today.currentDay"].waitForNonExistence(timeout: 8))
+    }
+
+    @MainActor
+    func testIconSuggestions() {
+        let app = launchApp(seedProduction: true, seedForScreenshots: true, study: "intervals")
+        waitForTodayRows(in: app)
+        app.buttons[AccessibilityID.Today.newHabitButton].firstMatch.tap()
+        let name = app.textFields[AccessibilityID.NewHabit.nameField]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Daily reading")
+        let book = app.buttons["book.fill"].firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 8))
+        XCTAssertTrue(book.isSelected)
+        capture(app, "review-habit-suggestion")
+        app.buttons[AccessibilityID.NewHabit.cancelButton].firstMatch.tap()
+        tapTab(.timeSince, in: app)
+        app.buttons["timeSince.new"].tap()
+        let field = app.descendants(matching: .any)["timeSince.name"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Nail biting")
+        app.buttons["timeSince.icon"].firstMatch.tap()
+        let hand = app.buttons["hand.raised.fill"].firstMatch
+        XCTAssertTrue(hand.waitForExistence(timeout: 10))
+        XCTAssertTrue(hand.isSelected)
+        capture(app, "review-tracker-suggestion")
+    }
+}

@@ -13,7 +13,7 @@ struct HabitThemeSection: View {
         } header: {
             StudioHeading("Theme")
         } footer: {
-            Text("Edit a habit or Time Since tracker to change its own color and icon.")
+            Text("Edit a habit or tracker to change its own color and icon.")
         }
         .listRowBackground(Color.keptBackgroundSecondary)
     }

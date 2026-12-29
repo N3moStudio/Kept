@@ -23,7 +23,11 @@ final class NewHabitFormModel {
     var timerTargetMinutes: Int = 10
 
     var color: HabitColor = .blue
-    var icon: String = HabitIcon.default
+    private var pickedIcon: String?
+    var icon: String {
+        get { pickedIcon ?? HabitIcon.suggestion(for: name) ?? HabitIcon.default }
+        set { pickedIcon = newValue }
+    }
 
     /// Per-habit reminder toggle. When true, `save(in:)` writes the
     /// time components onto the `HabitRecord`; the scheduler derives

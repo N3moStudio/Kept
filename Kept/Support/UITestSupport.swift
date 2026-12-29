@@ -338,8 +338,12 @@ nonisolated enum UITestSupport {
             let now = Date.now
             let firstStart = now.addingTimeInterval(-1_069_200)
             let recentReset = TimeSinceReset(date: now.addingTimeInterval(-358_080))
-            let first = TimeSinceTracker(name: "Late-night scrolling", startedAt: firstStart,
-                color: .purple, resets: [recentReset])
+            let comparison = ProcessInfo.processInfo.environment["KEPT_STUDY"] == "intervals"
+            let offsets = [20, 19, 17, 14, 9, 6, 0]
+            let examples = offsets.map { TimeSinceReset(date: recentReset.date.addingTimeInterval(-Double($0) * 86_400)) }
+            let first = TimeSinceTracker(name: "Late-night scrolling",
+                startedAt: comparison ? now.addingTimeInterval(-30 * 86_400) : firstStart,
+                color: .purple, resets: comparison ? examples : [recentReset])
             let second = TimeSinceTracker(name: "Nail biting", startedAt: now.addingTimeInterval(-799_920), color: .blue)
             try? TimeSinceStore().save(first, in: context)
             try? TimeSinceStore().save(second, in: context)

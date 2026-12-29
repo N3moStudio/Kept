@@ -8,6 +8,7 @@ import KeptCore
 struct NewHabitFormView: View {
     @Bindable var model: NewHabitFormModel
 
+    @Environment(\.habitTheme) private var theme
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.notificationScheduler) private var notificationScheduler
@@ -65,10 +66,14 @@ struct NewHabitFormView: View {
 
     private var nameSection: some View {
         Section {
-            TextField(String(localized: "Habit name"), text: $model.name)
+            HStack(spacing: 12) {
+                StudioIcon(symbol: model.icon, color: model.color.color(in: theme))
+                    .accessibilityHidden(true)
+                TextField(String(localized: "Habit name"), text: $model.name)
                 .focused($nameFocused)
-                .submitLabel(.done)
-                .accessibilityIdentifier(AccessibilityID.NewHabit.nameField)
+                    .submitLabel(.done)
+                    .accessibilityIdentifier(AccessibilityID.NewHabit.nameField)
+            }
         }
         .listRowBackground(Color.keptBackgroundSecondary)
     }

@@ -56,7 +56,7 @@ struct TimeSinceView: View {
             }
             .background(Color.keptBackground.ignoresSafeArea())
             .timeSinceUndo($undoAction, perform: undo)
-            .navigationTitle("Time since")
+            .navigationTitle("Trackers")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { undoAction = nil; showsNew = true } label: { Label("New tracker", systemImage: "plus") }
@@ -90,6 +90,10 @@ struct TimeSinceView: View {
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.keptForegroundSecondary)
                                 .accessibilityHidden(true)
+                        }
+                        if now >= tracker.currentStart {
+                            Text(tracker.resets.isEmpty ? "Since start" : "Since last reset")
+                                .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
                         }
                         ElapsedTimeLabel(start: tracker.currentStart)
                     }

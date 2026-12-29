@@ -23,7 +23,7 @@ PHONE_CLASSES = {
     "settings": {
         "DayStartPickerTests", "PasteImportTests", "SettingsPresentationUITests",
     },
-    "review-report": {"ReviewReportUITests"},
+    "review-report": {"ReviewReportUITests", "TrackerDesignUITests"},
     "timers": {"HabitTimerUITests"},
     "archive": {"ArchivedHabitsTests"},
     "completion-history": {"CompletionHistoryTests", "TrackerInterfaceTests"},

@@ -274,8 +274,8 @@ struct VacationPlanView: View {
                     Spacer()
                     Button("Pause more") { planning = true }.font(.subheadline.weight(.medium))
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 31, maximum: 34), spacing: 8)], alignment: .leading, spacing: 8) {
-                    ForEach(available, id: \.id) { record in symbol(record).accessibilityLabel(record.name) }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 40, maximum: 44), spacing: 8)], alignment: .leading, spacing: 8) {
+                    ForEach(available, id: \.id) { record in symbol(record, active: true).accessibilityLabel(record.name) }
                 }
             }
             savedNote
@@ -334,16 +334,17 @@ struct VacationPlanView: View {
             }.padding(.horizontal, 14).padding(.vertical, 3).background(card, in: RoundedRectangle(cornerRadius: 20))
         }
     }
-    private func symbol(_ record: HabitRecord) -> some View {
+    private func symbol(_ record: HabitRecord, active: Bool = false) -> some View {
         let color = record.color.color(in: theme)
         return StudioIcon(symbol: record.icon, color: color)
-            .frame(width: 32, height: 32).background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
+            .frame(width: active ? 40 : 32, height: active ? 40 : 32)
+            .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: active ? 20 : 10))
     }
     private var note: some View {
         message("Streaks freeze and reminders pause only on each habit’s days off.")
     }
     private var savedNote: some View {
-        message("Streaks are protected. Your history and Time Since timers stay unchanged.")
+        message("Streaks are protected. Your history and trackers stay unchanged.")
     }
     private func message(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 9) {

@@ -69,7 +69,7 @@ struct ReportExportView: View {
 
                 habitSection("Habits", records: habits.filter { $0.archivedAt == nil })
                 if !trackers.isEmpty {
-                    Section("Time since") {
+                    Section("Trackers") {
                         ForEach(trackers, id: \.id) { tracker in
                             Toggle(isOn: selection($trackerSelection, id: tracker.id)) {
                                 Text(tracker.name)

@@ -146,7 +146,7 @@ struct BackupSettingsContainer<Content: View>: View {
                         .accessibilityIdentifier("backup.lastExport")
                 }
             } header: { StudioHeading("Export a backup") }
-            footer: { Text("Save your habits, daily history and time-since trackers together.") }
+            footer: { Text("Save your habits, daily history and trackers together.") }
             .listRowBackground(Color.keptBackgroundSecondary)
             Section {
                 NavigationLink { ExternalImportView() } label: {
@@ -157,7 +157,7 @@ struct BackupSettingsContainer<Content: View>: View {
             .listRowBackground(Color.keptBackgroundSecondary)
             Section {
                 DisclosureGroup("What's in a backup?") {
-                    Text("Backups include active and archived habits, their daily entries, and time-since trackers with reset history. Recently Deleted and appearance settings stay on this device.")
+                    Text("Backups include active and archived habits, their daily entries, and trackers with reset history. Recently Deleted and appearance settings stay on this device.")
                     Text("Import merges by identity. Matching records are updated; other saved items stay. To start completely fresh, use Privacy & reset → Erase all data first.")
                 }.font(.subheadline)
             }.listRowBackground(Color.keptBackgroundSecondary)
@@ -333,7 +333,7 @@ private struct ImportConfirmSheet: View {
                         updated: summary.updatedCompletions
                     )
                 } footer: {
-                    Text("Habits and completions merge by ID. Matching time-since trackers restore the backup's start date and reset history. Other trackers stay unchanged.")
+                    Text("Habits and completions merge by ID. Matching trackers restore the backup's start date and reset history. Other trackers stay unchanged.")
                 }
                 .listRowBackground(Color.keptBackgroundSecondary)
                 if summary.totalTrackers > 0 {
@@ -341,7 +341,7 @@ private struct ImportConfirmSheet: View {
                         if summary.updatedTrackers > 0 {
                             Text("Matching trackers use the backup’s reset history. Resets missing from the backup will be removed from those trackers.")
                         }
-                        labelRow(title: "Time since", total: summary.totalTrackers, new: summary.newTrackers, updated: summary.updatedTrackers)
+                        labelRow(title: "Trackers", total: summary.totalTrackers, new: summary.newTrackers, updated: summary.updatedTrackers)
                     }
                     .listRowBackground(Color.keptBackgroundSecondary)
                 }
@@ -429,7 +429,7 @@ private enum PresentedAlert: Identifiable {
         case .importFailed(let failure):
             return Text(failure.message)
         case .importSucceeded(let summary):
-            return Text("Time-since trackers: \(summary.totalTrackers)\nHabits: \(summary.totalHabits) (\(summary.newHabits) new, \(summary.updatedHabits) updated)\nCompletions: \(summary.totalCompletions) (\(summary.newCompletions) new, \(summary.updatedCompletions) updated)")
+            return Text("Trackers: \(summary.totalTrackers)\nHabits: \(summary.totalHabits) (\(summary.newHabits) new, \(summary.updatedHabits) updated)\nCompletions: \(summary.totalCompletions) (\(summary.newCompletions) new, \(summary.updatedCompletions) updated)")
         }
     }
 }
