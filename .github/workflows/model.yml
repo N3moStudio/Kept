@@ -1,0 +1,49 @@
+name: Kept 33 • verify sample calculations and icon names
+on:
+  push:
+    branches: [qa/kept-33-core]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          python3 Scripts/check-studio.py
+          python3 Scripts/check-brand.py
+          swift --version
+          find Kept KeptTests KeptUITests Packages -name '*.swift' -print0 | xargs -0 swiftc -frontend -parse
+          cd Packages/KeptCore/Sources/KeptCore/Models
+          cat > "$RUNNER_TEMP/main.swift" <<'SWIFT'
+          import Foundation
+          public enum HabitColor: String, Codable, Sendable { case green }
+          let base = Date(timeIntervalSince1970: 1_600_000_000)
+          func day(_ d: Int) -> Date { base.addingTimeInterval(86400 * Double(d)) }
+          var tracker = TimeSinceTracker(name: "Example", startedAt: base)
+          for d in [25, 1, 2, 4, 4, 7, 12, 15, 21] { tracker.resets.append(TimeSinceReset(date: day(d))) }
+          let sample = ResetIntervals(tracker, asOf: day(24))
+          precondition(sample.gaps.count == 6 && sample.average == 288000 && sample.shortest == 86400 && sample.longest == 518400)
+          precondition(sample.shorterCount(than: 4 * 86400) == 4)
+          precondition(ResetIntervals(tracker, asOf: day(1)).average == nil)
+          precondition(ResetIntervals(tracker, asOf: day(2)).average == 86400)
+          var cases = 0
+          for n in 1...100 {
+              var data = TimeSinceTracker(name: "Example", startedAt: base)
+              for i in (0...n).reversed() { data.resets.append(TimeSinceReset(date: day(i * n))) }
+              let t = ResetIntervals(data, asOf: day(n * n + 50))
+              precondition(t.gaps.count == n && t.average == Double(86400 * n) && t.shorterCount(than: Double(86400 * n)) == 0)
+              cases += 1
+          }
+          let suggestions = ["Reading": "book.fill", "Daily water": "drop.fill", "Smoking": "smoke.fill", "Nail biting": "hand.raised.fill", "Late night scrolling": "moon.stars.fill", "Walk the dog": "dog.fill", "No social media": "iphone.slash"]
+          for (name, icon) in suggestions { precondition(HabitIcon.suggestion(for: name) == icon) }
+          precondition(HabitIcon.suggestion(for: "bread") == nil)
+          precondition(HabitIcon.suggestion(for: "Read", excluding: ["book.fill"]) == "book.closed.fill")
+          print("PASS: sample, empty and single-gap histories, 100 interval cases, 9 icon examples. Catalog:", Set(HabitIcon.curated).count)
+          SWIFT
+          swiftc -swift-version 6 TimeSinceTracker.swift ResetIntervals.swift HabitIcon.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/model"
+          "$RUNNER_TEMP/model"
