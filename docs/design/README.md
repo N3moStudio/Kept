@@ -29,7 +29,7 @@ Display stays independent of Theme. Dark and Kept are the original defaults. Kee
 
 [Elsepin-Themes.json](Elsepin-Themes.json) records the source and derived sRGB colors. The app uses compiled values in KeptCore’s `Design/AppPalette.swift`, `Theme.swift` and `HabitTheme.swift`. Preserve the [interface credits](../../StudioNotices.md), [palette terms](../../StudioThemeNotices.md) and the notices in Settings → About Kept → Credits.
 
-[Build 32 review and simulator evidence](REVIEW-32.md)
+[Build 33 review and simulator evidence](REVIEW-33.md) · [Build 32](REVIEW-32.md)
 
 ## Review a change
 
@@ -51,3 +51,7 @@ The starting point was Kept 1.0.16 build 30 at `c9c607652` and the Kept Elsepin 
 - Run TrackerDesignTests, TrackerDesignUITests, TrackerInterfaceTests and ReviewReportUITests alongside the visual review. Use synthetic history for the comparison screenshots.
 - The three Appearance miniatures use the selected app palette. The segmented control is the accessible selector. At accessibility sizes use the native menu without miniatures. Vacation Mode groups return dates and shows unpaused habits as round icons. Keep the existing shared dates default.
 - Use one clock per comparison. The weekly detail shares its timestamp with the elapsed label. Keep the compact date inside the inset list’s rounded corners and check every saved reset ID after scrolling the history into view.
+
+### Theme selection · review 34
+
+Use a native full-width Form button for each palette. All rows observe the rendered theme that drives the page, including the selected trait and checkmark. Store the choice through HabitThemeDefaults so the app and widget continue using the same key. Verify every palette with one tap in Light and Dark. Check the painted surface, switch to Overview, return to Appearance and verify that the same row remains selected before trying the next one.

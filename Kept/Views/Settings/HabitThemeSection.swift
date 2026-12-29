@@ -2,13 +2,10 @@ import SwiftUI
 import KeptCore
 
 struct HabitThemeSection: View {
-    @AppStorage(HabitThemeDefaults.key, store: HabitThemeDefaults.sharedDefaults)
-    private var theme: HabitTheme = HabitThemeDefaults.defaultValue
-
     var body: some View {
         Section {
             ForEach(HabitTheme.selectable, id: \.self) { option in
-                themeRow(option)
+                ThemeChoiceRow(option: option)
             }
         } header: {
             StudioHeading("Theme")
@@ -17,12 +14,19 @@ struct HabitThemeSection: View {
         }
         .listRowBackground(Color.keptBackgroundSecondary)
     }
+}
 
-    // The nine studio palettes keep the same habit colors. Sample the
-    // surrounding interface instead, in the current light or dark mode.
-    private func themeRow(_ option: HabitTheme) -> some View {
-        let selected = theme.current == option
-        return Button { theme = option } label: {
+/// Keep the checkmark and VoiceOver selection tied to the palette used by
+/// the page, including when Form reuses a row after switching tabs.
+private struct ThemeChoiceRow: View {
+    let option: HabitTheme
+    @Environment(\.habitTheme) private var renderedTheme
+
+    var body: some View {
+        let selected = renderedTheme.current == option
+        Button {
+            HabitThemeDefaults.setTheme(option)
+        } label: {
             HStack(spacing: 14) {
                 HStack(spacing: -6) {
                     let samples: [Color] = [.keptBackground, .keptBackgroundSecondary, .keptAccent]
@@ -45,12 +49,13 @@ struct HabitThemeSection: View {
                     .foregroundStyle(selected ? Color.keptAccent : Color.keptForegroundSecondary)
                     .accessibilityHidden(true)
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(StudioAction(kind: .row))
+        .buttonStyle(.automatic)
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 56 }
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(option.name))
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(AccessibilityID.Settings.habitThemeRow(option.rawValue))
     }
 }

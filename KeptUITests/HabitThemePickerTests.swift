@@ -186,16 +186,25 @@ final class HabitThemePickerTests: KeptUITestCase {
             let row = themeRow(theme, in: app)
             scrollTo(row, in: app)
             scrollClearOfTabBar(row, in: app)
+            XCTAssertTrue(row.isHittable)
             row.tap()
-            let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: row)
-            wait(for: [selected], timeout: 5)
+            // One tap must update the selection, the painted page and the
+            // retained destination when we come back from another tab.
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: row)
+            let result = XCTWaiter.wait(for: [selected], timeout: 8)
+            if result != .completed { capture(app, "\(prefix)-failure-\(theme)") }
+            XCTAssertEqual(result, .completed, "Selection did not move to \(theme)")
+            XCTAssertTrue(row.isSelected)
             let pixels = pagePixel(in: app)
             XCTAssertNotNil(pixels)
             if let pixels { paintedPages.insert(pixels) }
             capture(app, "\(prefix)-page-\(theme)")
             tapTab(.overview, in: app)
+            XCTAssertTrue(app.navigationBars["Overview"].waitForExistence(timeout: 10))
             capture(app, "\(prefix)-overview-\(theme)")
             tapTab(.settings, in: app)
+            XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 10))
+            XCTAssertTrue(row.isSelected, "Selection lost on return for \(theme)")
         }
         XCTAssertEqual(paintedPages.count, themes.count, "Every palette must visibly recolor the page.")
         XCTAssertFalse(themeRow("classic", in: app).exists)
