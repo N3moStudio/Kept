@@ -21,6 +21,7 @@ struct TodayWeekStrip: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(today, format: .dateTime.weekday(.wide).month(.wide).day())
                     .font(.subheadline.weight(.medium)).foregroundStyle(Color.keptForegroundSecondary)
+                    .padding(.horizontal, 12).padding(.top, 5)
                 ViewThatFits(in: .horizontal) {
                     strip(review)
                     ScrollView(.horizontal) {
@@ -28,6 +29,7 @@ struct TodayWeekStrip: View {
                     }.scrollIndicators(.hidden)
                 }
             }
+            .padding(.bottom, 6)
             .sheet(item: $selection) { day in
                 NavigationStack {
                     List {

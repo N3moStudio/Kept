@@ -64,8 +64,11 @@ struct TimeSinceDetailView: View {
                         }
                         .listRowBackground(Color.keptBackgroundSecondary)
                         if !isScheduled {
-                            Section { ResetComparison(tracker: value) }
-                                .listRowBackground(Color.keptBackgroundSecondary)
+                            Section {
+                                TimelineView(.everyMinute) { tick in
+                                    ResetComparison(tracker: value, now: tick.date)
+                                }
+                            }.listRowBackground(Color.keptBackgroundSecondary)
                         }
                         let groups = Dictionary(grouping: value.orderedResets) { event in
                             calendar.dateInterval(of: .month, for: event.date)?.start ?? event.date

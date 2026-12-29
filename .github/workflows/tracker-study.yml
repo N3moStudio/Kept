@@ -1,7 +1,7 @@
 name: Kept 33 • Check phone and tablet layouts
 on:
   push:
-    branches: [qa/kept-33-final]
+    branches: [qa/kept-33-verify]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
       matrix:
         include:
           - device: iPhone
-            runner: xcode-27
+            runner: macos-26
           - device: iPad
             runner: macos-26
     runs-on: ${{ matrix.runner }}
@@ -35,7 +35,7 @@ jobs:
           if [[ "${{ matrix.device }}" == iPad ]]; then
             TESTS=(-only-testing:KeptUITests/TodaySplitLayoutTests -only-testing:KeptUITests/TrackerDesignUITests -only-testing:KeptUITests/ThemeScreensTests/testKept -only-testing:KeptUITests/VacationPlanStudyTests/testSplit)
           else
-            TESTS=(-only-testing:KeptTests -only-testing:KeptUITests/TrackerDesignUITests -only-testing:KeptUITests/ThemeScreensTests/testKept -only-testing:KeptUITests/TrackerInterfaceTests -only-testing:KeptUITests/StudioInterfaceTests/testLargestAccessibilityCategory -only-testing:KeptUITests/VacationPlanStudyTests/testSplit -only-testing:KeptUITests/HabitThemePickerTests/testAppearanceAndPaletteSurviveRelaunch -only-testing:KeptUITests/PersonalEditionTests/testPreviousResetCancelSaveUndoAndRelaunch)
+            TESTS=(-only-testing:KeptTests -only-testing:KeptUITests/TrackerDesignUITests -only-testing:KeptUITests/ThemeScreensTests/testKept -only-testing:KeptUITests/TrackerInterfaceTests -only-testing:KeptUITests/StudioInterfaceTests/testLargestAccessibilityCategory -only-testing:KeptUITests/VacationPlanStudyTests/testSplit -only-testing:KeptUITests/HabitThemePickerTests/testAppearanceAndPaletteSurviveRelaunch -only-testing:KeptUITests/PersonalEditionTests/testPreviousResetCancelSaveUndoAndRelaunch -only-testing:KeptUITests/PersonalEditionTests/testHistoryContextDeleteCanUndoExactReset -only-testing:KeptUITests/ReviewReportUITests/testReviewOpensHabitAndTrackerEvidence)
           fi
           xcodebuild test -project Kept.xcodeproj -scheme Kept -configuration Debug \
             -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \

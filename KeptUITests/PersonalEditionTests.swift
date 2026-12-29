@@ -58,13 +58,20 @@ final class PersonalEditionTests: KeptUITestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        // The comparison grows after the second completed gap. Bring the
+        // short fixture's whole history on screen before counting lazy List rows.
+        app.swipeUp(velocity: .slow)
         XCTAssertEqual(historyRows(in: app).count, before + 1)
+        let saved = Set(historyRows(in: app).allElementsBoundByIndex.map(\.identifier))
+        XCTAssertEqual(saved.count, before + 1)
         app.terminate()
         app = launchApp(resetState: false)
         tapTab(.timeSince, in: app)
         app.buttons[detailID].tap()
         XCTAssertTrue(app.buttons["timeSince.detail.previous"].waitForExistence(timeout: 5))
+        app.swipeUp(velocity: .slow)
         XCTAssertEqual(historyRows(in: app).count, before + 1)
+        XCTAssertEqual(Set(historyRows(in: app).allElementsBoundByIndex.map(\.identifier)), saved)
         XCTAssertFalse(app.buttons["timeSince.undo"].exists)
     }
 

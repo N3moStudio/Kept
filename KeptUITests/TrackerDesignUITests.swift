@@ -20,7 +20,9 @@ final class TrackerDesignUITests: KeptUITestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         capture(app, "review-gaps")
         goBack(in: app)
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
         done.tap()
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
         tapTab(.timeSince, in: app)
         let tracker = elements(withIdentifierPrefix: "timeSince.detail.", in: app).firstMatch
         XCTAssertTrue(tracker.waitForExistence(timeout: 10))

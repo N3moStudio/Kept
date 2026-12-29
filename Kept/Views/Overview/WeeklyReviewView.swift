@@ -426,7 +426,7 @@ private struct WeeklyTrackerReviewDetail: View {
             .listRowBackground(Color.keptBackgroundSecondary)
 
             if !review.status.isScheduled {
-                Section { ResetComparison(tracker: review.tracker) }
+                Section { ResetComparison(tracker: review.tracker, now: review.asOf) }
                     .listRowBackground(Color.keptBackgroundSecondary)
             }
 

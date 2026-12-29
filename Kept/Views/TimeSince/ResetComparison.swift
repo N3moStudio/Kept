@@ -1,50 +1,48 @@
 import SwiftUI
 import KeptCore
 
-/// The two entry points share the same all-time history. Only the current
-/// marker and comparison need to advance while the view is open.
+/// A snapshot supplied by the clock of the enclosing screen. Both routes
+/// use the same instantaneous time for the readout and its comparison.
 struct ResetComparison: View {
     let tracker: TimeSinceTracker
+    let now: Date
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.habitTheme) private var theme
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let now = Date.now
         let history = ResetIntervals(tracker, asOf: now)
         VStack(alignment: .leading, spacing: 12) {
             Text("Between resets").font(.headline)
             if let start = history.latest, let average = history.average,
                let shortest = history.shortest, let longest = history.longest {
-                TimelineView(.everyMinute) { tick in
-                    let current = max(0, tick.date.timeIntervalSince(start))
-                    let ceiling = max(current, longest)
-                    let color = tracker.color.color(in: theme)
-                    VStack(alignment: .leading, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(headline(current, average: average, longest: longest, count: history.gaps.count))
-                                .font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                            if history.gaps.count > 1 {
-                                let count = history.shorterCount(than: current)
-                                Text("Longer than \(count) of \(history.gaps.count) past gaps")
-                                    .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
-                            }
-                        }.accessibilityElement(children: .combine)
-                        metric("So far", value: current, ceiling: ceiling, tint: color)
-                        if history.gaps.count == 1 {
-                            metric("Last gap", value: average, ceiling: ceiling, tint: .keptAccent)
-                            Text("One complete gap so far. Your range appears after the next reset.")
-                                .font(.footnote).foregroundStyle(Color.keptForegroundSecondary)
-                        } else {
-                            metric("Average", value: average, ceiling: ceiling, tint: .keptAccent)
-                            Divider()
-                            let layout = typeSize >= .xxLarge
-                                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                                : AnyLayout(HStackLayout(spacing: 12))
-                            layout {
-                                limit("Shortest", value: shortest)
-                                limit("Longest", value: longest)
-                            }
+                let current = max(0, now.timeIntervalSince(start))
+                let ceiling = max(current, longest)
+                let color = tracker.color.color(in: theme)
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(headline(current, average: average, longest: longest, count: history.gaps.count))
+                            .font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                        if history.gaps.count > 1 {
+                            let count = history.shorterCount(than: current)
+                            Text("Longer than \(count) of \(history.gaps.count) past gaps")
+                                .font(.subheadline).foregroundStyle(Color.keptForegroundSecondary)
+                        }
+                    }.accessibilityElement(children: .combine)
+                    metric("So far", value: current, ceiling: ceiling, tint: color)
+                    if history.gaps.count == 1 {
+                        metric("Last gap", value: average, ceiling: ceiling, tint: .keptAccent)
+                        Text("One complete gap so far. Your range appears after the next reset.")
+                            .font(.footnote).foregroundStyle(Color.keptForegroundSecondary)
+                    } else {
+                        metric("Average", value: average, ceiling: ceiling, tint: .keptAccent)
+                        Divider()
+                        let layout = typeSize >= .xxLarge
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                            : AnyLayout(HStackLayout(spacing: 12))
+                        layout {
+                            limit("Shortest", value: shortest)
+                            limit("Longest", value: longest)
                         }
                     }
                 }
@@ -58,8 +56,6 @@ struct ResetComparison: View {
         }
         .foregroundStyle(Color.keptForeground)
         .padding(.vertical, 6)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tracker.comparison")
     }
 
     private func headline(_ current: TimeInterval, average: TimeInterval, longest: TimeInterval, count: Int) -> String {
@@ -91,7 +87,13 @@ struct ResetComparison: View {
         VStack(alignment: .leading, spacing: 6) {
             LabeledContent { Text(duration(value)).fontWeight(.semibold).monospacedDigit() }
                 label: { Text(title) }
-            ProgressView(value: min(1, value / ceiling)).tint(tint).accessibilityHidden(true)
+            GeometryReader { bounds in
+                Capsule().fill(Color.keptForegroundSecondary.opacity(0.23))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(tint)
+                            .frame(width: bounds.size.width * CGFloat(min(1, value / ceiling)))
+                    }
+            }.frame(height: 5).accessibilityHidden(true)
         }.font(.subheadline).accessibilityElement(children: .combine)
     }
 

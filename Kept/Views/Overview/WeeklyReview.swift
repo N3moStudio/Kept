@@ -160,6 +160,7 @@ struct WeeklyReview {
 
     struct TrackerReview: Identifiable {
         let tracker: TimeSinceTracker
+        let asOf: Date
         let status: TimeSinceStatus
         let previousBest: ElapsedDuration?
         let previousBestEnd: Date?
@@ -168,6 +169,7 @@ struct WeeklyReview {
         var id: UUID { tracker.id }
 
         init(tracker: TimeSinceTracker, week: DateInterval, now: Date, dayBoundary: DayBoundary) {
+            self.asOf = now
             self.tracker = tracker
             let resets = tracker.orderedResets.filter { $0.date >= tracker.startedAt && $0.date <= now }
             var start = tracker.startedAt
