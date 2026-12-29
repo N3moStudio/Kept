@@ -70,7 +70,7 @@ struct NewHabitFormView: View {
                 StudioIcon(symbol: model.icon, color: model.color.color(in: theme))
                     .accessibilityHidden(true)
                 TextField(String(localized: "Habit name"), text: $model.name)
-                .focused($nameFocused)
+                    .focused($nameFocused)
                     .submitLabel(.done)
                     .accessibilityIdentifier(AccessibilityID.NewHabit.nameField)
             }

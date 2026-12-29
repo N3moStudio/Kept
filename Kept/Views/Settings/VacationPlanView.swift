@@ -295,9 +295,9 @@ struct VacationPlanView: View {
         let explanation = same ? "Tracking and reminders resume automatically." :
             (firstGroup.count == 1 ? "\(first.habit.name) resumes first." : "\(firstGroup.count) habits resume first.")
         return VStack(alignment: .leading, spacing: 9) {
-            Label(count == 1 ? "1 habit paused" : "\(count) habits paused", systemImage: "beach.umbrella")
+            Label(count == 1 ? "1 habit paused" : "\(count) habits paused", systemImage: "beach.umbrella.fill")
                 .font(.headline).foregroundStyle(tint)
-            Text(title).font(.custom("Fraunces-Regular", size: 28)).fontDesign(nil).accessibilityIdentifier("plan.headline")
+            Text(title).font(.title.bold()).accessibilityIdentifier("plan.headline")
             Text(explanation).font(.subheadline).foregroundStyle(muted)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(17)
             .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 21))
@@ -308,7 +308,11 @@ struct VacationPlanView: View {
             Text(title).font(.headline)
             VStack(spacing: 0) {
                 ForEach(items) { item in
-                    HStack(spacing: 10) {
+                    if item.id != items.first?.id { Divider().padding(.leading, 43) }
+                    let layout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(spacing: 10))
+                    layout {
                         Button {
                             editing = EditBreak(habit: item.habit, dates: item.dates, existing: item)
                         } label: {
@@ -327,8 +331,12 @@ struct VacationPlanView: View {
                             .accessibilityIdentifier(future ? "plan.scheduled.\(item.habit.sortOrder)" : "plan.paused.\(item.habit.sortOrder)")
                         Button(future ? "Cancel" : "Resume") {
                             if future { replace(item, with: nil) } else { resume([item]) }
-                        }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
-                            .accessibilityIdentifier("plan.end.\(item.habit.sortOrder)")
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("plan.end.\(item.habit.sortOrder)")
                     }
                 }
             }.padding(.horizontal, 14).padding(.vertical, 3).background(card, in: RoundedRectangle(cornerRadius: 20))

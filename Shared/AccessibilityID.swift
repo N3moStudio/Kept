@@ -60,7 +60,7 @@ enum AccessibilityID {
             switch self {
             case .today: "list.bullet.clipboard"
             case .overview: "square.grid.2x2"
-            case .timeSince: "leaf"
+            case .timeSince: "clock.arrow.circlepath"
             case .settings: "gearshape"
             }
         }

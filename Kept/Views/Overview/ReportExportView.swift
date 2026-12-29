@@ -82,7 +82,7 @@ struct ReportExportView: View {
                 habitSection("Archived habits", records: habits.filter { $0.archivedAt != nil })
             } else {
                 Section {
-                    Text("Habits and time-since trackers will appear here when you add them.")
+                    Text("Habits and trackers will appear here when you add them.")
                 }
                 .listRowBackground(Color.keptBackgroundSecondary)
             }

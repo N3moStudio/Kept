@@ -42,8 +42,11 @@ struct TodayWeekStrip: View {
                                     .foregroundStyle(mark.met ? mark.habit.color.color(in: theme) : Color.keptForegroundSecondary)
                                     .accessibilityLabel(mark.met ? "Goal met" : "Goal not met")
                             }.accessibilityElement(children: .combine)
+                                .listRowBackground(Color.keptBackgroundSecondary)
                         }
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(Color.keptBackground.ignoresSafeArea())
                     .navigationTitle(day.id.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {

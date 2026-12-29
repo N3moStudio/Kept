@@ -1,13 +1,21 @@
-name: Kept 33 • Tracker intervals and Today
+name: Kept 33 • Check phone and tablet layouts
 on:
   push:
-    branches: [qa/kept-33-study]
+    branches: [qa/kept-33-final]
 permissions:
   contents: read
 jobs:
   preview:
-    runs-on: macos-26
-    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPhone
+            runner: xcode-27
+          - device: iPad
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@v5
         with:
@@ -19,23 +27,26 @@ jobs:
           if [ -d /Applications/Xcode_26.6.app ]; then
             sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
           fi
-          UDID=$(python3 -c 'import runpy,pathlib,os; print(runpy.run_path("Scripts/simulator-regression.py")["simulator_destination"]("iPhone", pathlib.Path(os.environ["RUNNER_TEMP"])))' | tee /dev/stderr | tail -1)
+          xcodebuild -version
+          UDID=$(python3 -c 'import runpy,pathlib,os; print(runpy.run_path("Scripts/simulator-regression.py")["simulator_destination"]("${{ matrix.device }}", pathlib.Path(os.environ["RUNNER_TEMP"])))' | tee /dev/stderr | tail -1)
           xcrun simctl bootstatus "$UDID" -b > "$RUNNER_TEMP/boot.log"
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl ui "$UDID" appearance dark
+          if [[ "${{ matrix.device }}" == iPad ]]; then
+            TESTS=(-only-testing:KeptUITests/TodaySplitLayoutTests -only-testing:KeptUITests/TrackerDesignUITests -only-testing:KeptUITests/ThemeScreensTests/testKept -only-testing:KeptUITests/VacationPlanStudyTests/testSplit)
+          else
+            TESTS=(-only-testing:KeptTests -only-testing:KeptUITests/TrackerDesignUITests -only-testing:KeptUITests/ThemeScreensTests/testKept -only-testing:KeptUITests/TrackerInterfaceTests -only-testing:KeptUITests/StudioInterfaceTests/testLargestAccessibilityCategory -only-testing:KeptUITests/VacationPlanStudyTests/testSplit -only-testing:KeptUITests/HabitThemePickerTests/testAppearanceAndPaletteSurviveRelaunch -only-testing:KeptUITests/PersonalEditionTests/testPreviousResetCancelSaveUndoAndRelaunch)
+          fi
           xcodebuild test -project Kept.xcodeproj -scheme Kept -configuration Debug \
             -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/Study.xcresult" -collect-test-diagnostics never \
-            -only-testing:KeptTests -only-testing:KeptUITests/TrackerDesignUITests -only-testing:KeptUITests/TrackerInterfaceTests \
-            -only-testing:KeptUITests/ReviewReportUITests/testReviewOpensHabitAndTrackerEvidence -only-testing:KeptUITests/ThemeScreensTests/testKept \
-            -only-testing:KeptUITests/PersonalEditionTests/testHistoryContextDeleteCanUndoExactReset -only-testing:KeptUITests/PersonalEditionTests/testPreviousResetCancelSaveUndoAndRelaunch \
-            -only-testing:KeptUITests/VacationPlanStudyTests/testTogether -only-testing:KeptUITests/StudioInterfaceTests/testLargestAccessibilityCategory \
+            "${TESTS[@]}" \
             > "$RUNNER_TEMP/Study.log" 2>&1 || { grep -E -m 20 'error: -\[|swift:[0-9]+.*error:|Test Case .*failed' "$RUNNER_TEMP/Study.log" || true; tail -50 "$RUNNER_TEMP/Study.log"; exit 1; }
           tail -20 "$RUNNER_TEMP/Study.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: review-log
+          name: review-log-${{ matrix.device }}
           path: ${{ runner.temp }}/Study.log
           retention-days: 4
       - name: Collect original screenshots only
@@ -47,7 +58,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: review-screens
+          name: review-screens-${{ matrix.device }}
           path: ${{ runner.temp }}/preview/*.png
           if-no-files-found: warn
           retention-days: 14
+      - name: Package tested iPhone revision
+        if: success() && matrix.device == 'iPhone'
+        run: |
+          bash Scripts/package-personal.sh
+          cp .build-personal-*/Kept-1.0.16-build-33.ipa "$RUNNER_TEMP/"
+      - name: Save the unsigned IPA for review
+        if: success() && matrix.device == 'iPhone'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: ${{ runner.temp }}/Kept-1.0.16-build-33.ipa
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
