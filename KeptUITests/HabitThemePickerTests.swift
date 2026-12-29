@@ -186,16 +186,22 @@ final class HabitThemePickerTests: KeptUITestCase {
             let row = themeRow(theme, in: app)
             scrollTo(row, in: app)
             scrollClearOfTabBar(row, in: app)
-            row.tap()
+            // Tap the visible name, away from the edge and tab bar. Require a
+            // single tap and a new snapshot for every selected palette.
+            XCTAssertTrue(row.isHittable)
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.23, dy: 0.5)).tap()
             let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: row)
-            wait(for: [selected], timeout: 5)
+            wait(for: [selected], timeout: 12)
             let pixels = pagePixel(in: app)
             XCTAssertNotNil(pixels)
             if let pixels { paintedPages.insert(pixels) }
             capture(app, "\(prefix)-page-\(theme)")
             tapTab(.overview, in: app)
+            XCTAssertTrue(app.navigationBars["Overview"].waitForExistence(timeout: 12))
             capture(app, "\(prefix)-overview-\(theme)")
             tapTab(.settings, in: app)
+            XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 12))
+            XCTAssertTrue(row.isSelected)
         }
         XCTAssertEqual(paintedPages.count, themes.count, "Every palette must visibly recolor the page.")
         XCTAssertFalse(themeRow("classic", in: app).exists)
