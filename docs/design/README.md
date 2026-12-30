@@ -63,3 +63,9 @@ Use a centered live icon above a single borderless name field. Keep the same typ
 All icons opens a searchable sheet. Search symbol names and the local English aliases used for suggestions. A choice in the sheet stays provisional until Done. Cancel or a swipe discards that choice. Manual picks take priority over automatic suggestions. Check focus, keyboard dismissal, search, draft cancellation, persistence, large text and both device widths with sample data.
 
 Present the icon library from the editor’s navigation stack so Form row reuse cannot close it. At standard widths use two rows of six quick choices. Use four or three columns when the available width or accessibility category calls for it. Keep the checkmark inside its 30-point swatch at every text size.
+
+#### Build 35 verification
+
+The first simulator pass exposed a picker that dismissed during editing. After moving presentation to the navigation stack, [the revised run](https://github.com/N3moStudio/Kept/actions/runs/52683153598) at `def81c21fdd21463fbd8b91b44655a76b4772cc5` passed 11 targeted UI checks on iPhone 17 Pro (26.5) and 9 on iPhone 18 Pro Max (27.2). The 925 unit tests passed with one known SwiftData observation issue. The queued iPad job was canceled. An [iPad Air 13-inch retry](https://github.com/N3moStudio/Kept/actions/runs/52691652194) on 27.2 with unchanged app and test sources passed all 7 checks.
+
+Reviewed simulator captures for in-place editing, quick choices, library search and accessibility text. The device archive passed integrity and arm64 app and widget checks. Personal signing and physical-device review remain outstanding.
