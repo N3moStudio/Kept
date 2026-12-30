@@ -111,6 +111,19 @@
   const photo = $('large-photo'), scroll = viewer.querySelector('.photo-scroll');
   const zoom = $('zoom'), dismiss = viewer.querySelector('.photo-close');
   let current = 0, focusReturn, touchStart;
+  let collection = slides;
+  const themes = [];
+  const french = document.documentElement.lang.startsWith('fr');
+  for (const mode of ['dark','light']) {
+    for (const button of document.querySelectorAll('[data-choice="palette"] button')) {
+      const title = button.textContent + ' · ' + (mode==='dark' ? (french?'Sombre':'Dark') : (french?'Clair':'Light'));
+      const image = new Image(804,1748);
+      image.loading = 'lazy';
+      image.alt = (french?'Vue d’ensemble · ':'Overview · ')+title;
+      image.dataset.source = 'screenshots/themes/'+mode+'-'+button.dataset.value+'.webp';
+      themes.push({image,title});
+    }
+  }
 
   function magnify(on) {
     scroll.classList.toggle('zoomed',on);
@@ -120,12 +133,12 @@
     scroll.scrollLeft = Math.max(0, (scroll.scrollWidth - scroll.clientWidth) / 2);
   }
   function showSlide(n) {
-    current = (n + slides.length) % slides.length;
-    const {image,title} = slides[current];
-    photo.src = image.src;
+    current = (n + collection.length) % collection.length;
+    const {image,title} = collection[current];
+    photo.src = image.dataset.source || image.src;
     photo.alt = image.alt;
     photo.style.setProperty('--natural',image.getAttribute('width')+'px');
-    $('photo-title').textContent = title+' · '+(current+1)+' / '+slides.length;
+    $('photo-title').textContent = title+' · '+(current+1)+' / '+collection.length;
     magnify(false);
   }
   if (typeof viewer.showModal === 'function') {
@@ -137,6 +150,7 @@
         event.preventDefault();
         focusReturn = link;
         document.body.classList.add('preview-open');
+        collection = link.closest('#studio-body') ? themes : slides;
         showSlide(Number(link.dataset.shot));
         dismiss.focus({preventScroll:true});
       });
@@ -176,17 +190,17 @@
     if (Math.abs(dx)>48 && Math.abs(dx)>1.4*Math.abs(dy)) showSlide(current+(dx<0 ? 1 : -1));
   },{passive:true});
 
-  // Compare unaltered images. Only the swatch uses the selected app palette.
+  // Pair each display mode with the corresponding simulator capture.
   const deviceDark = matchMedia('(prefers-color-scheme: dark)');
-  const defaults = {view:'0', display:'system', palette:'kept', art:''};
+  const defaults = {display:'dark', palette:'kept', art:''};
   const state = {...defaults};
   const controls = document.querySelector('.studio-controls');
   const groups = [...controls.querySelectorAll('[data-choice]')];
-  const sample = $('sample'), phone = $('phone');
+  const sample = $('preview-stage'), phone = $('phone');
   function paint(event) {
     const mode = state.display === 'system' ? (deviceDark.matches?'dark':'light') : state.display;
-    const index = Number(state.view) + (mode==='dark' ? 4 : 0);
-    const {image,title} = slides[index];
+    const index = themes.findIndex(t => t.image.dataset.source.endsWith('/'+mode+'-'+state.palette+'.webp'));
+    const {image,title} = themes[index];
     for (const group of groups) {
       const key = group.dataset.choice;
       group.querySelectorAll('button').forEach(button => {
@@ -198,11 +212,11 @@
     }
     sample.dataset.palette = state.palette;
     sample.dataset.mode = mode;
-    $('sample-name').textContent = $('value-palette').textContent;
+    sample.style.setProperty('--theme-glow','var(--kept-accent)');
     $('studio-icon').src = 'assets/kept'+state.art+'.png';
     $('icon-name').textContent = title;
-    if (phone.src !== image.src) {
-      phone.src = image.src;
+    if (phone.getAttribute("src") !== image.dataset.source) {
+      phone.src = image.dataset.source;
       phone.alt = image.alt;
       phone.width = Number(image.getAttribute('width'));
       phone.height = Number(image.getAttribute('height'));
@@ -210,7 +224,7 @@
     } else settle(sample,event);
     for (const a of [$('studio-photo'),$('expand-studio')]) {
       a.dataset.shot = String(index);
-      a.href = image.src;
+      a.href = image.dataset.source;
     }
   }
   groups.forEach(group => group.addEventListener('click',event => {
@@ -222,6 +236,7 @@
   deviceDark.addEventListener('change', () => paint());
   $('restore').addEventListener('click', event => {
     Object.assign(state,defaults);
+    controls.querySelector('[data-choice=palette]').scrollLeft = 0;
     paint(event);
   });
   controls.hidden = false;
