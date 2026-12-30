@@ -8,19 +8,26 @@ struct HabitColorPicker: View {
     @Binding var selection: HabitColor
 
     var body: some View {
-        HStack(spacing: 12) {
+        ViewThatFits(in: .horizontal) {
+            swatches(8)
+            swatches(4)
+        }
+    }
+
+    private func swatches(_ count: Int) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 38), spacing: 0), count: count), spacing: 4) {
             ForEach(HabitColor.allCases, id: \.self) { color in
                 Button {
                     selection = color
                 } label: {
-                    swatch(for: color)
+                    swatch(for: color).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(color.rawValue.capitalized)
                 .accessibilityAddTraits(selection == color ? [.isSelected] : [])
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: CGFloat(count * 38), maxWidth: .infinity)
     }
 
     private func swatch(for color: HabitColor) -> some View {
@@ -36,8 +43,9 @@ struct HabitColorPicker: View {
             }
             .overlay {
                 Circle()
+                    .inset(by: -3)
                     .strokeBorder(
-                        selection == color ? Color.primary.opacity(0.25) : Color.clear,
+                        selection == color ? color.color(in: habitTheme) : Color.clear,
                         lineWidth: 2
                     )
             }

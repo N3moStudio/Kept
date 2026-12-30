@@ -8,7 +8,6 @@ import KeptCore
 struct NewHabitFormView: View {
     @Bindable var model: NewHabitFormModel
 
-    @Environment(\.habitTheme) private var theme
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.notificationScheduler) private var notificationScheduler
@@ -22,13 +21,14 @@ struct NewHabitFormView: View {
     var body: some View {
         NavigationStack {
             Form {
-                nameSection
-                appearanceSection
+                EditorIdentity(name: $model.name, color: $model.color, icon: $model.icon,
+                               focus: $nameFocused, tracker: false)
                 frequencySection
                 typeSection
                 reminderSection
             }
             .keptSettingsPage()
+            .editorKeyboard($nameFocused)
             .navigationTitle(model.isEditing
                 ? String(localized: "Edit Habit")
                 : String(localized: "New Habit"))
@@ -49,7 +49,7 @@ struct NewHabitFormView: View {
             // away — except under the screenshot run, where the
             // keyboard would cover the half of the form the shot is
             // about. See `UITestSupport.suppressesNameAutoFocus`.
-            .onAppear { nameFocused = !UITestSupport.suppressesNameAutoFocus }
+            .onAppear { nameFocused = !model.isEditing && !UITestSupport.suppressesNameAutoFocus }
             .alert(
                 String(localized: "Notifications are disabled"),
                 isPresented: $showingPermissionDeniedAlert
@@ -62,30 +62,6 @@ struct NewHabitFormView: View {
                 Text(String(localized: "Enable notifications in Settings to receive this reminder."))
             }
         }
-    }
-
-    private var nameSection: some View {
-        Section {
-            HStack(spacing: 12) {
-                StudioIcon(symbol: model.icon, color: model.color.color(in: theme))
-                    .accessibilityHidden(true)
-                TextField(String(localized: "Habit name"), text: $model.name)
-                    .focused($nameFocused)
-                    .submitLabel(.done)
-                    .accessibilityIdentifier(AccessibilityID.NewHabit.nameField)
-            }
-        }
-        .listRowBackground(Color.keptBackgroundSecondary)
-    }
-
-    private var appearanceSection: some View {
-        Section {
-            HabitColorPicker(selection: $model.color)
-            HabitIconPicker(selection: $model.icon, tint: model.color)
-        } header: {
-            StudioHeading("Appearance")
-        }
-        .listRowBackground(Color.keptBackgroundSecondary)
     }
 
     private var frequencySection: some View {

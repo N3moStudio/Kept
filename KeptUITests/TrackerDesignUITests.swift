@@ -63,7 +63,7 @@ final class TrackerDesignUITests: KeptUITestCase {
         let name = app.textFields[AccessibilityID.NewHabit.nameField]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
-        name.typeText("Daily reading")
+        name.typeText("Daily reading\n")
         let book = app.buttons["book.fill"].firstMatch
         XCTAssertTrue(book.waitForExistence(timeout: 8))
         XCTAssertTrue(book.isSelected)
@@ -74,11 +74,60 @@ final class TrackerDesignUITests: KeptUITestCase {
         let field = app.descendants(matching: .any)["timeSince.name"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
-        field.typeText("Nail biting")
-        app.buttons["timeSince.icon"].firstMatch.tap()
+        field.typeText("Nail biting\n")
         let hand = app.buttons["hand.raised.fill"].firstMatch
         XCTAssertTrue(hand.waitForExistence(timeout: 10))
         XCTAssertTrue(hand.isSelected)
         capture(app, "review-tracker-suggestion")
+    }
+
+    @MainActor
+    func testCancelIconDraftAndEditNameInPlace() {
+        let app = launchApp(seedProduction: true, seedForScreenshots: true)
+        waitForTodayRows(in: app)
+        app.buttons[AccessibilityID.Today.newHabitButton].firstMatch.tap()
+        let field = app.textFields[AccessibilityID.NewHabit.nameField]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let height = field.frame.height
+        field.tap()
+        field.typeText("Reading")
+        XCTAssertEqual(field.frame.height, height, accuracy: 1)
+        capture(app, "habit-typing")
+        field.typeText("\n")
+        let library = app.buttons["habit.allIcons"].firstMatch
+        scrollTo(library, in: app)
+        library.tap()
+        let star = app.buttons["library.star.fill"].firstMatch
+        XCTAssertTrue(star.waitForExistence(timeout: 10))
+        star.tap()
+        XCTAssertTrue(star.isSelected)
+        app.buttons["library.cancel"].tap()
+        let book = app.buttons["book.fill"].firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 10))
+        XCTAssertTrue(book.isSelected)
+        app.buttons[AccessibilityID.NewHabit.cancelButton].firstMatch.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testEditorLargeText() {
+        let app = launchApp(seedProduction: true, seedForScreenshots: true, seedTimeSince: true,
+                            contentSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        waitForTodayRows(in: app)
+        tapTab(.timeSince, in: app)
+        app.buttons["timeSince.new"].tap()
+        let field = app.textFields["timeSince.name"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Reading\n")
+        capture(app, "editor-accessibility")
+        let library = app.buttons["timeSince.icon"].firstMatch
+        scrollTo(library, in: app)
+        library.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
+        capture(app, "library-accessibility")
+        app.buttons["library.cancel"].tap()
+        scrollTo(app.datePickers["timeSince.startTime"].firstMatch, in: app)
+        capture(app, "start-accessibility")
     }
 }

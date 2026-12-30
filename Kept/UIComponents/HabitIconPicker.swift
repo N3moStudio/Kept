@@ -1,79 +1,186 @@
 import SwiftUI
 import KeptCore
 
-/// Grid of curated SF Symbols. The selected icon renders on a fill in
-/// the habit's hue, its glyph in the page colour; others sit in a
-/// neutral fill with the glyph in the hue's ink — the base itself is
-/// under 3:1 on the hairline for half the palette.
-struct HabitIconPicker: View {
-    @Environment(\.habitTheme) private var habitTheme
-    @Binding var selection: String
-    var tint: HabitColor
-    var symbols: [String] = HabitIcon.curated
+/// The only name field stays in the same place while focus changes.
+struct EditorIdentity: View {
+    @Binding var name: String
+    @Binding var color: HabitColor
+    @Binding var icon: String
+    let focus: FocusState<Bool>.Binding
+    let tracker: Bool
+    @Environment(\.habitTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var browsing = false
 
-    @State private var expanded = false
-
-    private var visible: [String] {
-        if expanded { return symbols }
-        var top = Array(symbols.prefix(10))
-        if top.count == 10 && !top.contains(selection) { top[9] = selection }
-        return top
+    private var accent: Color { color.color(in: theme) }
+    private var catalog: [String] { tracker ? TimeSinceTracker.symbols : HabitIcon.curated }
+    private var shortcuts: [String] {
+        var items = ["star.fill", "heart.fill", "moon.stars.fill", "bolt.fill", "figure.mind.and.body",
+                     "sun.max.fill", "drop.fill", "leaf.fill", "book.fill", "dumbbell.fill", "music.note", "sparkles"]
+        if !items.contains(icon) { items[items.count - 1] = icon }
+        return items
     }
-
-    private let columns = Array(
-        repeating: GridItem(.flexible(minimum: 36), spacing: 10),
-        count: 5
-    )
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(visible, id: \.self) { icon in
+        Section {
+            VStack(spacing: 8) {
+                Image(systemName: icon)
+                    .resizable().scaledToFit().frame(width: 42, height: 42)
+                    .foregroundStyle(accent).frame(width: 84, height: 84)
+                    .background(accent.opacity(0.17), in: RoundedRectangle(cornerRadius: 28))
+                    .accessibilityHidden(true)
+                    .accessibilityIdentifier(tracker ? "tracker.iconPreview" : "habit.iconPreview")
+                TextField(tracker ? "Tracker name" : "Habit name", text: $name)
+                    .textFieldStyle(.plain)
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .tint(accent)
+                    .focused(focus)
+                    .submitLabel(.done)
+                    .onSubmit { focus.wrappedValue = false }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .overlay(alignment: .bottom) {
+                        Capsule().fill(accent.opacity(0.65)).frame(width: 116, height: 1)
+                            .opacity(focus.wrappedValue ? 1 : 0)
+                            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: focus.wrappedValue)
+                            .allowsHitTesting(false)
+                    }
+                    .background { GeometryReader { proxy in
+                        Color.clear.preference(key: NameBounds.self, value: proxy.frame(in: .global))
+                    } }
+                    .accessibilityIdentifier(tracker ? "timeSince.name" : AccessibilityID.NewHabit.nameField)
+            }
+            .listRowInsets(EdgeInsets(top: 6, leading: 10, bottom: 3, trailing: 10))
+            .listRowBackground(Color.clear)
+        }
+        Section {
+            HabitColorPicker(selection: $color)
+                .listRowInsets(EdgeInsets(top: 8, leading: 6, bottom: 8, trailing: 6))
+        } header: { StudioHeading("Color") }
+        .listRowBackground(Color.keptBackgroundSecondary)
+        Section {
+            EditorIconGrid(symbols: shortcuts, selection: $icon, tint: color, prefix: "")
+                .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
+        } header: {
+            HStack {
+                StudioHeading("Icon")
+                Spacer()
                 Button {
-                    selection = icon
+                    focus.wrappedValue = false
+                    browsing = true
                 } label: {
-                    cell(for: icon)
+                    HStack(spacing: 4) {
+                        Text("All icons")
+                        Image(systemName: "chevron.right").font(.caption.bold())
+                    }.frame(minHeight: 44)
+                }
+                .textCase(nil).font(.subheadline.weight(.medium)).foregroundStyle(Color.keptAccent)
+                .accessibilityIdentifier(tracker ? "timeSince.icon" : "habit.allIcons")
+            }
+        }
+        .listRowBackground(Color.keptBackgroundSecondary)
+        .sheet(isPresented: $browsing) {
+            IconLibrary(symbols: catalog, tint: color, original: icon) { icon = $0 }
+        }
+    }
+}
+
+private struct EditorIconGrid: View {
+    let symbols: [String]
+    @Binding var selection: String
+    let tint: HabitColor
+    let prefix: String
+    @Environment(\.habitTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: size.isAccessibilitySize ? 60 : 44), spacing: 6)], spacing: 9) {
+            ForEach(symbols, id: \.self) { symbol in
+                let selected = selection == symbol
+                Button { selection = symbol } label: {
+                    Image(systemName: symbol)
+                        .resizable().scaledToFit().frame(width: 22, height: 22)
+                        .foregroundStyle(selected ? tint.onFill(in: theme) : Color.keptForeground)
+                        .frame(width: 44, height: 44)
+                        .background(selected ? tint.color(in: theme) : Color.keptForeground.opacity(0.09), in: Circle())
+                        .overlay { if selected { Circle().strokeBorder(Color.keptForeground.opacity(0.6), lineWidth: 2) } }
+                        .frame(maxWidth: .infinity).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier(icon)
-                .accessibilityLabel(Text(icon.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " ")))
-                .accessibilityAddTraits(selection == icon ? [.isSelected] : [])
+                .accessibilityLabel(Text(HabitIcon.displayName(symbol)))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier(prefix + symbol)
             }
-        }
-        if symbols.count > 10 {
-            Button(expanded ? "Show fewer icons" : "Show all icons") { expanded.toggle() }
-                .buttonStyle(.borderless)
-                .frame(minHeight: 44)
-        }
-    }
-
-    private func cell(for icon: String) -> some View {
-        Image(systemName: icon)
-            .font(.title3)
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .foregroundStyle(selection == icon ? tint.onFill(in: habitTheme) : tint.onTint(in: habitTheme))
-            .background {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(selection == icon ? tint.color(in: habitTheme) : Color.keptHairline)
-            }
-    }
-}
-
-#Preview("Picker") {
-    @Previewable @State var icon: String = "book.fill"
-    return Form {
-        Section("Icon") {
-            HabitIconPicker(selection: $icon, tint: .mint)
         }
     }
 }
 
-#Preview("Dark") {
-    @Previewable @State var icon: String = "book.fill"
-    return Form {
-        Section("Icon") {
-            HabitIconPicker(selection: $icon, tint: .yellow)
+private struct IconLibrary: View {
+    let symbols: [String]
+    let tint: HabitColor
+    let original: String
+    let apply: (String) -> Void
+    @State private var draft: String?
+    @State private var query = ""
+    @FocusState private var searching: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                let matches = HabitIcon.search(query, in: symbols)
+                if matches.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                } else {
+                    EditorIconGrid(symbols: matches, selection: Binding(
+                        get: { draft ?? original }, set: { draft = $0; searching = false }
+                    ), tint: tint, prefix: "library.")
+                    .padding(16)
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.keptBackground.ignoresSafeArea())
+            .navigationTitle("All icons")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search icons")
+            .searchFocused($searching)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.accessibilityIdentifier("library.cancel") }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        if let draft { apply(draft) }
+                        dismiss()
+                    }.accessibilityIdentifier("library.done")
+                }
+            }
         }
+        .presentationDetents([.large])
     }
-    .preferredColorScheme(.dark)
+}
+
+private struct NameBounds: PreferenceKey {
+    static let defaultValue = CGRect.zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+}
+
+private struct EditorKeyboard: ViewModifier {
+    let focus: FocusState<Bool>.Binding
+    @State private var field = CGRect.zero
+
+    func body(content: Content) -> some View {
+        content
+            .scrollDismissesKeyboard(.interactively)
+            .onPreferenceChange(NameBounds.self) { field = $0 }
+            .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { event in
+                if focus.wrappedValue && !field.isEmpty && !field.contains(event.location) {
+                    focus.wrappedValue = false
+                }
+            })
+    }
+}
+
+extension View {
+    func editorKeyboard(_ focus: FocusState<Bool>.Binding) -> some View {
+        modifier(EditorKeyboard(focus: focus))
+    }
 }

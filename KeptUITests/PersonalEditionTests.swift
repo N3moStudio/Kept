@@ -101,8 +101,9 @@ final class PersonalEditionTests: KeptUITestCase {
         let field = nameField(in: app)
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText("Starting next month")
-        app.buttons["Start date & color"].tap()
+        field.typeText("\n")
         let date = app.datePickers["timeSince.start"]
+        scrollTo(date, in: app)
         XCTAssertTrue(date.waitForExistence(timeout: 5), app.debugDescription)
         date.buttons.firstMatch.tap()
         let next = app.buttons["DatePicker.NextMonth"].firstMatch

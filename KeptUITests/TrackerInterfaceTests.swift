@@ -15,15 +15,25 @@ final class TrackerInterfaceTests: KeptUITestCase {
             let icon = app.buttons["timeSince.icon"].firstMatch
             XCTAssertTrue(icon.waitForExistence(timeout: 10))
             capture(app, "tracker-edit")
+            scrollTo(icon, in: app)
             icon.tap()
-            RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
             capture(app, "tracker-pick")
+            search.tap()
+            search.typeText("gaming")
         }
         openEditor()
-        let choice = app.buttons["gamecontroller.fill"].firstMatch
+        let choice = app.buttons["library.gamecontroller.fill"].firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 10))
         choice.tap()
         XCTAssertTrue(choice.isSelected)
+        capture(app, "tracker-search")
+        app.buttons["library.done"].tap()
+        let applied = app.buttons["gamecontroller.fill"].firstMatch
+        XCTAssertTrue(applied.waitForExistence(timeout: 10))
+        XCTAssertTrue(applied.isSelected)
+        capture(app, "tracker-applied")
         app.buttons["timeSince.save"].tap()
         XCTAssertTrue(app.buttons["timeSince.options"].waitForExistence(timeout: 10))
         capture(app, "tracker-detail")
@@ -32,7 +42,7 @@ final class TrackerInterfaceTests: KeptUITestCase {
         app.terminate()
         app = launchApp(resetState: false, study: "fixed")
         openEditor()
-        let restored = app.buttons["gamecontroller.fill"].firstMatch
+        let restored = app.buttons["library.gamecontroller.fill"].firstMatch
         XCTAssertTrue(restored.waitForExistence(timeout: 10))
         XCTAssertTrue(restored.isSelected)
         capture(app, "tracker-reopened")

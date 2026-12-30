@@ -60,6 +60,16 @@ struct TrackerDesignTests {
         #expect(HabitIcon.suggestion(for: "Walk the dog") == "dog.fill")
     }
 
+    @Test func iconSearchUsesNamesAndAliases() {
+        let icons = HabitIcon.curated
+        #expect(HabitIcon.search("  ", in: icons) == icons)
+        #expect(HabitIcon.search("  READING ", in: icons).contains("book.fill"))
+        #expect(HabitIcon.search("gaming", in: TimeSinceTracker.symbols) == ["gamecontroller.fill"])
+        #expect(HabitIcon.search("star", in: icons).contains("star.fill"))
+        #expect(HabitIcon.search("water", in: ["star.fill"]).isEmpty)
+        #expect(HabitIcon.search("no such symbol", in: icons).isEmpty)
+    }
+
     @MainActor @Test func catalogRenders() {
         #expect(HabitIcon.curated.count >= 90)
         #expect(Set(HabitIcon.curated) == Set(TimeSinceTracker.symbols))

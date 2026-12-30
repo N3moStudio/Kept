@@ -118,6 +118,17 @@ public enum HabitIcon {
         ("gratitude|grateful|kindness|family",["heart.fill","person.2.fill"])
     ]
 
+    public static func displayName(_ symbol: String) -> String {
+        symbol.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " ").capitalized
+    }
+
+    public static func search(_ query: String, in symbols: [String]) -> [String] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return symbols }
+        let related = Set(rules.filter { $0.0.localizedCaseInsensitiveContains(term) }.flatMap { $0.1 })
+        return symbols.filter { related.contains($0) || displayName($0).localizedCaseInsensitiveContains(term) }
+    }
+
     public static func suggestion(for name: String, excluding used: Set<String> = []) -> String? {
         let words = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
             .split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")

@@ -25,35 +25,14 @@ struct TimeSinceEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                EditorIdentity(name: $name, color: $color, icon: Binding(
+                    get: { icon }, set: { pickedIcon = $0 }
+                ), focus: $nameFocused, tracker: true)
                 Section {
-                    TextField("What are you stepping away from?", text: $name, axis: .vertical)
-                        .focused($nameFocused)
-                        .submitLabel(.done)
-                        .onSubmit(save)
-                        .accessibilityIdentifier("timeSince.name")
-                } footer: {
-                    if tracker == nil {
-                        Text("Choose a different start date to track a past or future event.")
-                    }
-                }
-                .listRowBackground(Color.keptBackgroundSecondary)
-                Section {
-                    DisclosureGroup {
-                        HabitIconPicker(selection: Binding(get: { icon }, set: { pickedIcon = $0 }), tint: color, symbols: TimeSinceTracker.symbols)
-                    } label: {
-                        Label {
-                            Text("Icon")
-                        } icon: {
-                            StudioIcon(symbol: icon, color: color.color(in: theme))
-                                .accessibilityIdentifier("tracker.iconPreview")
-                        }
-                    }
-                    .accessibilityIdentifier("timeSince.icon")
-                    DisclosureGroup("Start date & color") {
-                        DatePicker("Start", selection: $start, in: ...latestStart, displayedComponents: [.date, .hourAndMinute])
-                            .accessibilityIdentifier("timeSince.start")
-                        HabitColorPicker(selection: $color)
-                    }
+                    DatePicker("Start date", selection: $start, in: ...latestStart, displayedComponents: .date)
+                        .accessibilityIdentifier("timeSince.start")
+                    DatePicker("Start time", selection: $start, in: ...latestStart, displayedComponents: .hourAndMinute)
+                        .accessibilityIdentifier("timeSince.startTime")
                 } footer: {
                     if tracker?.orderedResets.first != nil {
                         Text("The start must be before your first logged reset.")
@@ -62,6 +41,7 @@ struct TimeSinceEditor: View {
                 .listRowBackground(Color.keptBackgroundSecondary)
             }
             .keptSettingsPage()
+            .editorKeyboard($nameFocused)
             .navigationTitle(tracker == nil ? "New tracker" : "Edit tracker")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -55,3 +55,9 @@ The starting point was Kept 1.0.16 build 30 at `c9c607652` and the Kept Elsepin 
 ### Theme selection · review 34
 
 Use a native full-width Form button for each palette. All rows observe the rendered theme that drives the page, including the selected trait and checkmark. Store the choice through HabitThemeDefaults so the app and widget continue using the same key. Verify every palette with one tap in Light and Dark. Check the painted surface, switch to Overview, return to Appearance and verify that the same row remains selected before trying the next one.
+
+### Habit and tracker editors · review 35
+
+Use a centered live icon above a single borderless name field. Keep the same type, alignment and height while editing. Match the cursor and thin focus line to the chosen color. Return dismisses the keyboard and only the confirmation button saves. Keep Color, Icon and the tracker’s two start controls directly visible. Keep native date limits for existing resets. Keep the current symbol in the quick choices even when it comes from the full library.
+
+All icons opens a searchable sheet. Search symbol names and the local English aliases used for suggestions. A choice in the sheet stays provisional until Done. Cancel or a swipe discards that choice. Manual picks take priority over automatic suggestions. Check focus, keyboard dismissal, search, draft cancellation, persistence, large text and both device widths with sample data.
