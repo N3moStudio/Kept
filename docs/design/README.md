@@ -69,3 +69,9 @@ Present the icon library from the editor’s navigation stack so Form row reuse 
 The first simulator pass exposed a picker that dismissed during editing. After moving presentation to the navigation stack, [the revised run](https://github.com/N3moStudio/Kept/actions/runs/52683153598) at `def81c21fdd21463fbd8b91b44655a76b4772cc5` passed 11 targeted UI checks on iPhone 17 Pro (26.5) and 9 on iPhone 18 Pro Max (27.2). The 925 unit tests passed with one known SwiftData observation issue. The queued iPad job was canceled. An [iPad Air 13-inch retry](https://github.com/N3moStudio/Kept/actions/runs/52691652194) on 27.2 with unchanged app and test sources passed all 7 checks.
 
 Reviewed simulator captures for in-place editing, quick choices, library search and accessibility text. The device archive passed integrity and arm64 app and widget checks. Personal signing and physical-device review remain outstanding.
+
+### First use and selection feedback · review 36
+
+Keep the first-use screens in Today, Overview and Trackers consistent with FirstUseTitle, a theme-tinted symbol and one creation action. VoiceOver reads the title once. Keep the Today welcome line and all existing app artwork. Use StudioPress on color swatches and icon buttons, with one selection tick only for a different manual choice. A suggested icon, an unchanged selection and a restored preference should stay quiet. Verify the three empty screens on iPhone and iPad and check the picker at accessibility text sizes.
+
+Backup import must validate habit and daily entry identities before preview and merge. Check that restoring a large file twice preserves IDs and counts, and that rejecting a duplicate leaves existing records untouched. Device appearance choices remain local.

@@ -83,6 +83,7 @@ struct EditorIdentity: View {
 
 private struct EditorIconGrid: View {
     let symbols: [String]
+    @State private var selectionTick = 0
     @Binding var selection: String
     let tint: HabitColor
     let prefix: String
@@ -110,7 +111,10 @@ private struct EditorIconGrid: View {
         LazyVGrid(columns: columns, spacing: 9) {
             ForEach(symbols, id: \.self) { symbol in
                 let selected = selection == symbol
-                Button { selection = symbol } label: {
+                Button {
+                    if selection != symbol { selectionTick += 1 }
+                    selection = symbol
+                } label: {
                     Image(systemName: symbol)
                         .resizable().scaledToFit().frame(width: 22, height: 22)
                         .foregroundStyle(selected ? tint.onFill(in: theme) : Color.keptForeground)
@@ -119,12 +123,13 @@ private struct EditorIconGrid: View {
                         .overlay { if selected { Circle().strokeBorder(Color.keptForeground.opacity(0.6), lineWidth: 2) } }
                         .frame(maxWidth: .infinity).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(StudioPress())
                 .accessibilityLabel(Text(HabitIcon.displayName(symbol)))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier(prefix + symbol)
             }
         }
+        .sensoryFeedback(.selection, trigger: selectionTick)
     }
 }
 

@@ -41,12 +41,12 @@ public struct DefaultBackupImporter: BackupImporting {
         guard document.formatVersion <= BackupDocument.currentFormatVersion else {
             throw BackupError.unsupportedVersion(document.formatVersion)
         }
-        try document.validateTrackers()
+        try document.validateForImport()
         return document
     }
 
     public func summary(for document: BackupDocument, in context: ModelContext) throws -> ImportSummary {
-        try document.validateTrackers()
+        try document.validateForImport()
         let existing = try existingHabits(in: context)
         var summary = ImportSummary()
         for habitBackup in document.habits {
@@ -55,7 +55,7 @@ public struct DefaultBackupImporter: BackupImporting {
 
             if let existingHabit = existing[habitBackup.id] {
                 summary.updatedHabits += 1
-                let existingCompletions = Self.completionsByID(existingHabit)
+                let existingCompletions = try Self.completionsByID(existingHabit)
                 for completionBackup in habitBackup.completions {
                     if existingCompletions[completionBackup.id] != nil {
                         summary.updatedCompletions += 1
@@ -115,7 +115,7 @@ public struct DefaultBackupImporter: BackupImporting {
                     summary.newHabits += 1
                 }
 
-                let existingCompletions = Self.completionsByID(record)
+                let existingCompletions = try Self.completionsByID(record)
                 for completionBackup in habitBackup.completions {
                     if let existingCompletion = existingCompletions[completionBackup.id] {
                         existingCompletion.date = completionBackup.date
@@ -151,11 +151,13 @@ public struct DefaultBackupImporter: BackupImporting {
 
     private func existingHabits(in context: ModelContext) throws -> [UUID: HabitRecord] {
         let records = try context.fetch(FetchDescriptor<HabitRecord>())
-        return Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0) })
+        return try Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { _, _ in throw BackupError.invalidJSON })
     }
 
-    private static func completionsByID(_ record: HabitRecord) -> [UUID: CompletionRecord] {
-        Dictionary(uniqueKeysWithValues: (record.completions ?? []).map { ($0.id, $0) })
+    private static func completionsByID(_ record: HabitRecord) throws -> [UUID: CompletionRecord] {
+        try Dictionary((record.completions ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, _ in
+            throw BackupError.invalidJSON
+        })
     }
 
     private static func overwrite(_ record: HabitRecord, with backup: HabitBackup) {

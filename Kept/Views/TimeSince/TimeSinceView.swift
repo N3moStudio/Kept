@@ -25,11 +25,11 @@ struct TimeSinceView: View {
             Group {
                 if records.isEmpty {
                     ContentUnavailableView {
-                        Label("A little more space", systemImage: "leaf")
+                        FirstUseTitle(title: "No trackers yet", symbol: "stopwatch")
                     } description: {
-                        Text("Name something you want to step away from. We'll keep track of the time.")
+                        Text("Choose a start time to see how long it’s been. Each reset stays in your history.")
                     } actions: {
-                        Button("Start a tracker") { showsNew = true }
+                        Button { showsNew = true } label: { Label("Start a tracker", systemImage: "plus") }
                             .buttonStyle(StudioAction()).frame(maxWidth: 340)
                     }
                 } else {

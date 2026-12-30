@@ -2,6 +2,23 @@ import XCTest
 
 final class TrackerDesignUITests: KeptUITestCase {
     @MainActor
+    func testFirstUseScreens() {
+        let app = launchApp(locale: "en_US")
+        let create = app.buttons["Create your first habit"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 12))
+        capture(app, "first-today")
+        tapTab(.overview, in: app)
+        XCTAssertTrue(create.waitForExistence(timeout: 10))
+        capture(app, "first-overview")
+        tapTab(.timeSince, in: app)
+        let start = app.buttons["Start a tracker"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        capture(app, "first-trackers")
+        start.tap()
+        XCTAssertTrue(app.textFields["timeSince.name"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testCompareFromBothPlaces() {
         let app = launchApp(seedProduction: true, locale: "en_US", seedForScreenshots: true,
                             seedTimeSince: true, study: "intervals")

@@ -5,6 +5,7 @@ import KeptCore
 /// check; others are plain circles in their own color.
 struct HabitColorPicker: View {
     @Environment(\.habitTheme) private var habitTheme
+    @State private var selectionTick = 0
     @Binding var selection: HabitColor
 
     var body: some View {
@@ -18,15 +19,17 @@ struct HabitColorPicker: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 38), spacing: 0), count: count), spacing: 4) {
             ForEach(HabitColor.allCases, id: \.self) { color in
                 Button {
+                    if selection != color { selectionTick += 1 }
                     selection = color
                 } label: {
                     swatch(for: color).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(StudioPress())
                 .accessibilityLabel(color.rawValue.capitalized)
                 .accessibilityAddTraits(selection == color ? [.isSelected] : [])
             }
         }
+        .sensoryFeedback(.selection, trigger: selectionTick)
         .frame(minWidth: CGFloat(count * 38), maxWidth: .infinity)
     }
 

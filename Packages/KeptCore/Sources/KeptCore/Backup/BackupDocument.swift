@@ -45,6 +45,19 @@ public struct BackupDocument: Hashable, Codable, Sendable {
         timeSinceTrackers = try values.decodeIfPresent([TimeSinceTracker].self, forKey: .timeSinceTrackers) ?? []
     }
 
+    /// Validate before preview and again before writing a programmatically built document.
+    public func validateForImport() throws {
+        try validateTrackers()
+        var habitIDs = Set<UUID>()
+        var entryIDs = Set<UUID>()
+        for habit in habits {
+            guard habitIDs.insert(habit.id).inserted else { throw BackupError.invalidJSON }
+            for entry in habit.completions {
+                guard entryIDs.insert(entry.id).inserted else { throw BackupError.invalidJSON }
+            }
+        }
+    }
+
     public func validateTrackers() throws {
         guard (1...Self.currentFormatVersion).contains(formatVersion) else {
             throw BackupError.unsupportedVersion(formatVersion)

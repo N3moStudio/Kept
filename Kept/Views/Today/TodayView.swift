@@ -330,7 +330,7 @@ struct TodayView: View {
     private var content: some View {
         if activeHabits.isEmpty {
             ContentUnavailableView {
-                Label("No habits yet", systemImage: "list.bullet.clipboard")
+                FirstUseTitle(title: "No habits yet", symbol: "checkmark.circle")
             } description: {
                 Text(KeptCopy.welcome).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             } actions: {

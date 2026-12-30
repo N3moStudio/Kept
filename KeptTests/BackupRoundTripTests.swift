@@ -148,6 +148,57 @@ struct BackupRoundTripTests {
         })
     }
 
+    @Test("A repeated habit or entry identity cannot change the store")
+    func duplicateIdentity() throws {
+        let source = try freshContainer()
+        seed(into: source)
+        let before = try habitFingerprints(source)
+        let entries = try completionFingerprints(source)
+        let exporter = DefaultBackupExporter(appVersion: "test")
+        let valid = try exporter.export(from: source.mainContext)
+        var repeated = valid
+        let first = valid.habits[0]
+        repeated.habits.append(first)
+        var crossed = valid
+        crossed.habits[1].completions.append(first.completions[0])
+        let importer = DefaultBackupImporter()
+        for var bad in [repeated, crossed] {
+            bad.habits[0].name = "Must never be written"
+            let data = try exporter.encode(bad)
+            #expect(throws: BackupError.invalidJSON) { try importer.parse(data: data) }
+            #expect(throws: BackupError.invalidJSON) { try importer.apply(bad, to: source.mainContext) }
+        }
+        #expect(try habitFingerprints(source) == before)
+        #expect(try completionFingerprints(source) == entries)
+    }
+
+    @Test("Thirty habits and 3600 daily entries survive restoring the same file twice")
+    func largeRestore() throws {
+        let source = try freshContainer()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        for index in 0..<30 {
+            let habit = HabitRecord(name: "Habit \(index)", frequency: .daily, type: .counter(target: 8), createdAt: start)
+            source.mainContext.insert(habit)
+            for day in 0..<120 {
+                let instant = start.addingTimeInterval(Double(day) * 86400)
+                source.mainContext.insert(CompletionRecord(date: instant, value: Double(day % 9), note: "Day \(day)", habit: habit))
+            }
+        }
+        try source.mainContext.save()
+        let data = try DefaultBackupExporter(appVersion: "test").exportData(from: source.mainContext)
+        let importer = DefaultBackupImporter()
+        let document = try importer.parse(data: data)
+        let destination = try freshContainer()
+        let first = try importer.apply(document, to: destination.mainContext)
+        #expect(first.newCompletions == 3600)
+        let second = try importer.apply(document, to: destination.mainContext)
+        #expect(second.updatedCompletions == 3600)
+        #expect(try destination.mainContext.fetchCount(FetchDescriptor<CompletionRecord>()) == 3600)
+        let originals = try completionFingerprints(source)
+        #expect(try completionFingerprints(destination) == originals)
+        #expect(try habitFingerprints(destination) == habitFingerprints(source))
+    }
+
     // MARK: - Tests
 
     @Test("Empty store exports and re-imports cleanly into a fresh container")

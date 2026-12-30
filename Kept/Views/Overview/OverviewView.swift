@@ -130,7 +130,7 @@ struct OverviewView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Label("No habits yet", systemImage: "square.grid.2x2")
+            FirstUseTitle(title: "No habits yet", symbol: "square.grid.3x3.fill")
         } description: {
             Text("Habits you create will appear here.")
         } actions: {
