@@ -97,6 +97,7 @@ final class TrackerDesignUITests: KeptUITestCase {
         let library = app.buttons["habit.allIcons"].firstMatch
         scrollTo(library, in: app)
         library.tap()
+        capture(app, "habit-library")
         let star = app.buttons["library.star.fill"].firstMatch
         XCTAssertTrue(star.waitForExistence(timeout: 10))
         star.tap()
@@ -124,8 +125,8 @@ final class TrackerDesignUITests: KeptUITestCase {
         let library = app.buttons["timeSince.icon"].firstMatch
         scrollTo(library, in: app)
         library.tap()
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
         capture(app, "library-accessibility")
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
         app.buttons["library.cancel"].tap()
         scrollTo(app.datePickers["timeSince.startTime"].firstMatch, in: app)
         capture(app, "start-accessibility")

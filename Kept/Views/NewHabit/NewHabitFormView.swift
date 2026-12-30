@@ -15,6 +15,7 @@ struct NewHabitFormView: View {
     @Environment(\.calendar) private var calendar
 
     @FocusState private var nameFocused: Bool
+    @State private var browsing = false
     @State private var saveTick: Int = 0
     @State private var showingPermissionDeniedAlert = false
 
@@ -22,7 +23,7 @@ struct NewHabitFormView: View {
         NavigationStack {
             Form {
                 EditorIdentity(name: $model.name, color: $model.color, icon: $model.icon,
-                               focus: $nameFocused, tracker: false)
+                               focus: $nameFocused, tracker: false, browsing: $browsing)
                 frequencySection
                 typeSection
                 reminderSection
@@ -61,6 +62,9 @@ struct NewHabitFormView: View {
             } message: {
                 Text(String(localized: "Enable notifications in Settings to receive this reminder."))
             }
+        }
+        .sheet(isPresented: $browsing) {
+            IconLibrary(symbols: HabitIcon.curated, tint: model.color, original: model.icon) { model.icon = $0 }
         }
     }
 

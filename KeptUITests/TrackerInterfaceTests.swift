@@ -17,11 +17,13 @@ final class TrackerInterfaceTests: KeptUITestCase {
             capture(app, "tracker-edit")
             scrollTo(icon, in: app)
             icon.tap()
+            capture(app, "library-open")
             let search = app.searchFields.firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 10))
             capture(app, "tracker-pick")
             search.tap()
             search.typeText("gaming")
+            capture(app, "library-gaming")
         }
         openEditor()
         let choice = app.buttons["library.gamecontroller.fill"].firstMatch

@@ -37,7 +37,7 @@ struct HabitColorPicker: View {
             .overlay {
                 if selection == color {
                     Image(systemName: "checkmark")
-                        .font(.footnote.weight(.bold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(color.onFill(in: habitTheme))
                 }
             }

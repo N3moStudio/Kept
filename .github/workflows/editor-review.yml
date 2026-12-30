@@ -1,7 +1,7 @@
 name: Kept 35 • Editor checks and personal package
 on:
   push:
-    branches: [qa/kept-35-verify]
+    branches: [qa/kept-35-library]
 permissions:
   contents: read
 jobs:

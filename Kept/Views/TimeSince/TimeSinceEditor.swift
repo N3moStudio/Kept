@@ -6,7 +6,6 @@ struct TimeSinceEditor: View {
     let tracker: TimeSinceTracker?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @Environment(\.habitTheme) private var theme
     @Query private var trackers: [TimeSinceRecord]
     @State private var initialized = false
     @State private var pickedIcon: String?
@@ -21,13 +20,14 @@ struct TimeSinceEditor: View {
     @State private var color: HabitColor = .green
     @State private var error: String?
     @FocusState private var nameFocused: Bool
+    @State private var browsing = false
 
     var body: some View {
         NavigationStack {
             Form {
                 EditorIdentity(name: $name, color: $color, icon: Binding(
                     get: { icon }, set: { pickedIcon = $0 }
-                ), focus: $nameFocused, tracker: true)
+                ), focus: $nameFocused, tracker: true, browsing: $browsing)
                 Section {
                     DatePicker("Start date", selection: $start, in: ...latestStart, displayedComponents: .date)
                         .accessibilityIdentifier("timeSince.start")
@@ -69,6 +69,9 @@ struct TimeSinceEditor: View {
             .alert("Couldn't save tracker", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("Close", role: .cancel) {}
             } message: { Text(error ?? "") }
+        }
+        .sheet(isPresented: $browsing) {
+            IconLibrary(symbols: TimeSinceTracker.symbols, tint: color, original: icon) { pickedIcon = $0 }
         }
     }
 

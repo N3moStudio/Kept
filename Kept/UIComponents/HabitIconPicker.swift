@@ -10,10 +10,9 @@ struct EditorIdentity: View {
     let tracker: Bool
     @Environment(\.habitTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var browsing = false
+    @Binding var browsing: Bool
 
     private var accent: Color { color.color(in: theme) }
-    private var catalog: [String] { tracker ? TimeSinceTracker.symbols : HabitIcon.curated }
     private var shortcuts: [String] {
         var items = ["star.fill", "heart.fill", "moon.stars.fill", "bolt.fill", "figure.mind.and.body",
                      "sun.max.fill", "drop.fill", "leaf.fill", "book.fill", "dumbbell.fill", "music.note", "sparkles"]
@@ -79,9 +78,6 @@ struct EditorIdentity: View {
             }
         }
         .listRowBackground(Color.keptBackgroundSecondary)
-        .sheet(isPresented: $browsing) {
-            IconLibrary(symbols: catalog, tint: color, original: icon) { icon = $0 }
-        }
     }
 }
 
@@ -94,7 +90,24 @@ private struct EditorIconGrid: View {
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: size.isAccessibilitySize ? 60 : 44), spacing: 6)], spacing: 9) {
+        if prefix.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                if !size.isAccessibilitySize { quickGrid(6) }
+                quickGrid(4)
+                quickGrid(3)
+            }
+        } else {
+            grid([GridItem(.adaptive(minimum: size.isAccessibilitySize ? 60 : 44), spacing: 6)])
+        }
+    }
+
+    private func quickGrid(_ count: Int) -> some View {
+        grid(Array(repeating: GridItem(.flexible(minimum: 44), spacing: 6), count: count))
+            .frame(minWidth: CGFloat(50 * count - 6), maxWidth: .infinity)
+    }
+
+    private func grid(_ columns: [GridItem]) -> some View {
+        LazyVGrid(columns: columns, spacing: 9) {
             ForEach(symbols, id: \.self) { symbol in
                 let selected = selection == symbol
                 Button { selection = symbol } label: {
@@ -115,7 +128,7 @@ private struct EditorIconGrid: View {
     }
 }
 
-private struct IconLibrary: View {
+struct IconLibrary: View {
     let symbols: [String]
     let tint: HabitColor
     let original: String
@@ -144,6 +157,7 @@ private struct IconLibrary: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search icons")
             .searchFocused($searching)
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.accessibilityIdentifier("library.cancel") }
                 ToolbarItem(placement: .confirmationAction) {
