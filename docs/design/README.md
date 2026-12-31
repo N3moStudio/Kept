@@ -81,3 +81,5 @@ Backup import must validate habit and daily entry identities before preview and 
 Long-press a Today habit, an Overview habit label or a tracker to archive it. Keep Archive before Delete and retain the detail menus. Settings lists Archived habits and Archived trackers separately, with counts and an Unarchive action. Tracker archiving hides the item from active lists and weekly comparisons while preserving the original start, reset identities, order and appearance. Time continues to run. Both JSON and CSV backups include the archives. Verify migration from v10 and repeat imports into a fresh store.
 
 Recently Deleted supports Archive on each row and Move to Archive for a selection. Validate the entire selection and save once. Archived records leave the expiry queue and return to backups.
+
+[Review 37](https://github.com/N3moStudio/Kept/actions/runs/52926015556) passed 41 focused unit tests and 3 iPhone UI checks, including v10 migration, repeated JSON and CSV import, mixed archive recovery past expiry, long presses and unarchiving. Personal signing and a physical device upgrade remain unverified.
