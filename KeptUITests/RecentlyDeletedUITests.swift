@@ -237,6 +237,22 @@ final class RecentlyDeletedUITests: KeptUITestCase {
     }
 
     @MainActor
+    func testArchiveFromTrash() {
+        let app = launchApp(seedProduction: true, seedRecentlyDeleted: true)
+        openSettingsPage("settings.recentlyDeleted", in: app)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trash.archive.'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 8))
+        let first = rows.firstMatch.identifier
+        capture(app, "trash-archive")
+        rows.firstMatch.tap()
+        XCTAssertTrue(app.buttons[first].waitForNonExistence(timeout: 8))
+        app.buttons["trash.select"].tap()
+        app.buttons["trash.selectAll"].tap()
+        app.buttons["trash.archiveSelected"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing recently deleted"].firstMatch.waitForExistence(timeout: 8))
+    }
+
+    @MainActor
     func testLongPressArchives() {
         let app = launchApp(seedProduction: true, seedTimeSince: true)
         waitForTodayRows(in: app)

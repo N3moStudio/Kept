@@ -43,10 +43,15 @@ struct RecentlyDeletedView: View {
                             actionsLayout {
                                 Button { restore([item.id]) } label: { Text("Restore").frame(minHeight: 44) }
                                     .accessibilityIdentifier("trash.restore.\(item.id)")
-                                if !typeSize.isAccessibilitySize { Spacer(minLength: 12) }
-                                Button(role: .destructive) { review([item.id]) } label: { Text("Delete permanently").frame(minHeight: 44) }
+                                Button { restore([item.id], toArchive: true) } label: { Text("Archive").frame(minHeight: 44) }
+                                    .accessibilityIdentifier("trash.archive.\(item.id)")
+                                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+                                Button(role: .destructive) { review([item.id]) } label: { Image(systemName: "trash").frame(width: 44, height: 44).accessibilityLabel("Delete permanently") }
                                     .accessibilityIdentifier("trash.delete.\(item.id)")
                             }.buttonStyle(.borderless).frame(minHeight: 44)
+                        }
+                        .contextMenu {
+                            Button("Move to Archive", systemImage: "archivebox") { restore([item.id], toArchive: true) }
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             // No destructive role here: wait for confirmation before
@@ -87,7 +92,7 @@ struct RecentlyDeletedView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selecting && !visible.isEmpty {
-                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))
                 layout {
                     Button {
                         sweep = nil
@@ -96,6 +101,11 @@ struct RecentlyDeletedView: View {
                     .accessibilityIdentifier("trash.selectAll")
                     if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                     if !selected.isEmpty {
+                        Button { restore(selected, toArchive: true) } label: {
+                            Image(systemName: "archivebox").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Move to Archive")
+                        .accessibilityIdentifier("trash.archiveSelected")
                         Button { restore(selected) } label: { Text("Restore").frame(minHeight: 44) }.accessibilityIdentifier("trash.restoreSelected")
                     }
                     Button(role: .destructive) {
@@ -185,9 +195,9 @@ struct RecentlyDeletedView: View {
         let names = items.prefix(3).map(\.name).joined(separator: ", ") + (items.count > 3 ? " and \(items.count - 3) more" : "")
         deletion = Deletion(ids: Set(items.map(\.id)), names: names)
     }
-    private func restore(_ ids: Set<UUID>) {
+    private func restore(_ ids: Set<UUID>, toArchive: Bool = false) {
         do {
-            try RecentlyDeletedStore().restore(ids: ids, in: context)
+            try RecentlyDeletedStore().restore(ids: ids, in: context, toArchive: toArchive)
             selected.subtract(ids)
             WidgetReloader.reloadAll(using: context)
         } catch { self.error = error.localizedDescription }

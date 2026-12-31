@@ -1,7 +1,7 @@
 name: Kept 37 • Archive checks
 on:
   push:
-    branches: [qa/kept-37-archive]
+    branches: [qa/kept-37-restore]
 permissions:
   contents: read
 jobs:
@@ -31,7 +31,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b > "$RUNNER_TEMP/boot.log"
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl ui "$UDID" appearance dark
-          TESTS=(-only-testing:KeptTests/TimeSincePersistenceTests -only-testing:KeptTests/KeptSchemaTests -only-testing:KeptTests/BackupRoundTripTests -only-testing:KeptTests/CSVRoundTripTests -only-testing:KeptUITests/RecentlyDeletedUITests/testLongPressArchives -only-testing:KeptUITests/ArchivedHabitsTests/testArchivedHabitIsListedInSettingsAndUnarchivesFromItsMenu)
+          TESTS=(-only-testing:KeptTests/RecentlyDeletedStoreTests -only-testing:KeptUITests/RecentlyDeletedUITests/testArchiveFromTrash -only-testing:KeptTests/TimeSincePersistenceTests -only-testing:KeptTests/KeptSchemaTests -only-testing:KeptTests/BackupRoundTripTests -only-testing:KeptTests/CSVRoundTripTests -only-testing:KeptUITests/RecentlyDeletedUITests/testLongPressArchives -only-testing:KeptUITests/ArchivedHabitsTests/testArchivedHabitIsListedInSettingsAndUnarchivesFromItsMenu)
           xcodebuild test -project Kept.xcodeproj -scheme Kept -configuration Debug \
             -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/Study.xcresult" -collect-test-diagnostics never \

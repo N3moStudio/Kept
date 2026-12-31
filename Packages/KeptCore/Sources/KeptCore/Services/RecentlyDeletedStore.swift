@@ -54,7 +54,7 @@ public struct RecentlyDeletedStore {
         }
     }
 
-    public func restore(ids: Set<UUID>, in context: ModelContext, now: Date = .now) throws {
+    public func restore(ids: Set<UUID>, in context: ModelContext, now: Date = .now, toArchive: Bool = false) throws {
         try requireClean(context)
         let entries = try selected(ids, in: context)
         var habits = Set(try context.fetch(FetchDescriptor<HabitRecord>()).map(\.id))
@@ -85,7 +85,7 @@ public struct RecentlyDeletedStore {
             for payload in payloads {
                 if let habit = payload.habit {
                     let record = HabitRecord(id: habit.id, name: habit.name, frequency: habit.frequency,
-                        type: habit.type, createdAt: habit.createdAt, archivedAt: habit.archivedAt,
+                        type: habit.type, createdAt: habit.createdAt, archivedAt: habit.archivedAt ?? (toArchive ? now : nil),
                         color: habit.color, icon: habit.icon, remindersEnabled: habit.remindersEnabled,
                         reminderHour: habit.reminderHour, reminderMinute: habit.reminderMinute,
                         sortOrder: payload.sortOrder ?? 0, options: habit.options ?? .init())
@@ -94,7 +94,10 @@ public struct RecentlyDeletedStore {
                         context.insert(CompletionRecord(id: day.id, date: day.date, value: day.value, note: day.note, habit: record))
                     }
                 }
-                if let tracker = payload.tracker { try TimeSinceStore().upsert(tracker, in: context) }
+                if var tracker = payload.tracker {
+                    if toArchive && tracker.archivedAt == nil { tracker.archivedAt = now }
+                    try TimeSinceStore().upsert(tracker, in: context)
+                }
             }
             for entry in entries { context.delete(entry) }
         }

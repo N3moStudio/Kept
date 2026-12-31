@@ -19,6 +19,27 @@ struct RecentlyDeletedStoreTests {
             configurations: configuration).usingExplicitTestSaves()
     }
 
+    @Test("Archiving a mixed selection removes expiry and preserves both histories in backups")
+    func archiveSelection() throws {
+        let db = try container()
+        let context = db.mainContext
+        let original = try seed(context)
+        let habit = try #require(context.fetch(FetchDescriptor<HabitRecord>()).first)
+        habit.archivedAt = nil
+        try context.save()
+        try store.moveHabit(id: original.0.id, in: context, now: now)
+        try store.moveTracker(id: original.2.id, in: context, now: now)
+        let ids = Set(try context.fetch(FetchDescriptor<RecentlyDeletedRecord>()).map(\.id))
+        try store.restore(ids: ids, in: context, now: now, toArchive: true)
+        try store.prune(in: context, now: now.addingTimeInterval(90 * 86400))
+        #expect(try context.fetchCount(FetchDescriptor<RecentlyDeletedRecord>()) == 0)
+        let backup = try DefaultBackupExporter().export(from: context)
+        #expect(backup.habits.first?.archivedAt == now)
+        #expect(backup.habits.first?.completions.first?.id == original.1.id)
+        #expect(backup.timeSinceTrackers.first?.archivedAt == now)
+        #expect(backup.timeSinceTrackers.first?.orderedResets == original.2.orderedResets)
+    }
+
     private func seed(_ context: ModelContext, legacy: Bool = false) throws -> (Habit, Completion, TimeSinceTracker) {
         var tracker = TimeSinceTracker(name: "Scrolling", startedAt: now.addingTimeInterval(-900), color: .blue)
         try tracker.reset(at: now.addingTimeInterval(-100))
