@@ -83,7 +83,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
 
         for tracker in document.timeSinceTrackers {
             let metadata = [String(document.formatVersion), tracker.id.uuidString, tracker.name,
-                "", "time_since", Self.encode(date: tracker.startedAt), "", tracker.color.rawValue,
+                "", "time_since", Self.encode(date: tracker.startedAt), tracker.archivedAt.map(Self.encode(date:)) ?? "", tracker.color.rawValue,
                 tracker.icon ?? "", "false", "0", "0"]
             if tracker.resets.isEmpty {
                 rows.append(metadata + ["", "", "", ""])
@@ -187,7 +187,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
                     trackers[habitID] = TimeSinceTracker(id: habitID, name: row[2],
                         startedAt: try Self.decodeDate(row[5]), color: try Self.decodeColor(row[7]),
                         sortOrder: row.count > 16 && !row[16].isEmpty ? try Self.decodeInt(row[16]) : nil,
-                        icon: row[8].isEmpty ? nil : row[8])
+                        icon: row[8].isEmpty ? nil : row[8], archivedAt: try Self.decodeOptionalDate(row[6]))
                     trackerOrder.append(habitID)
                 }
                 if !row[12].isEmpty {

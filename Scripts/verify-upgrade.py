@@ -48,7 +48,7 @@ def launch(*args, store=None):
                 with sqlite3.connect(store.as_uri() + "?mode=ro", uri=True, timeout=0.5) as db:
                     habit = {r[1] for r in db.execute("PRAGMA table_info(ZHABITRECORD)")}
                     tracker = {r[1] for r in db.execute("PRAGMA table_info(ZTIMESINCERECORD)")}
-                    ready = {"ZTIMERSESSIONDATA", "ZOPTIONSDATA"} <= habit and "ZICON" in tracker
+                    ready = {"ZTIMERSESSIONDATA", "ZOPTIONSDATA"} <= habit and {"ZICON","ZARCHIVEDAT"} <= tracker
                     state = (len(habit),len(tracker),ready)
             except sqlite3.Error as err:
                 state = str(err)
@@ -59,12 +59,12 @@ def launch(*args, store=None):
                 break
             time.sleep(1)
         if not ready:
-            raise RuntimeError("Store did not reach v10 in two minutes")
+            raise RuntimeError("Store did not reach v11 in two minutes")
     time.sleep(15)
     sim("terminate", BUNDLE)
 
 
-def digest(file, require_v10=False):
+def digest(file, require_v11=False):
     if not file.is_file():
         raise RuntimeError("Missing synthetic database")
     result = {}
@@ -73,12 +73,13 @@ def digest(file, require_v10=False):
                   if re.fullmatch(r"Z[A-Z0-9]+RECORD", name)]
         for table in sorted(tables):
             fields = [row[1] for row in db.execute(f'PRAGMA table_info("{table}")')]
-            if table == 'ZHABITRECORD' and require_v10:
+            if table == 'ZHABITRECORD' and require_v11:
                 assert {'ZTIMERSESSIONDATA','ZOPTIONSDATA'}.issubset(fields), 'Store did not migrate to v9'
             columns = [k for k in fields if k not in ('Z_PK','Z_ENT','Z_OPT','ZTIMERSESSIONDATA','ZOPTIONSDATA')]
-            if table == 'ZTIMESINCERECORD' and require_v10:
-                assert 'ZICON' in fields, 'Store did not migrate to v10'
+            if table == 'ZTIMESINCERECORD' and require_v11:
+                assert 'ZICON' in fields, 'Store did not migrate to v11'
                 columns.remove('ZICON')
+                columns.remove('ZARCHIVEDAT')
             assert columns and all(re.fullmatch(r'[A-Z0-9_]+', c) for c in columns)
             rows = db.execute(f'SELECT {",".join(sorted(columns))} FROM "{table}"').fetchall()
             result[table] = dict(count=len(rows), hash=hashlib.sha256(
@@ -138,10 +139,10 @@ def main():
     assert digest(retained_store()) == previous, "Store changed before first launch"
     for stage in ('upgrade', 'restart'):
         launch(store=retained_store())
-        updated = digest(retained_store(), require_v10=True)
+        updated = digest(retained_store(), require_v11=True)
         print(json.dumps({"stage":stage, "records":updated}))
         assert previous == updated, f"Record mismatch on {stage}"
-    print("Verified simulator containers and v7-to-v10 synthetic store. No device signature claim.")
+    print("Verified simulator containers and v7-to-v11 synthetic store. No device signature claim.")
 
 
 if __name__ == "__main__":

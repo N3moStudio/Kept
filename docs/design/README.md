@@ -75,3 +75,7 @@ Reviewed simulator captures for in-place editing, quick choices, library search 
 Keep the first-use screens in Today, Overview and Trackers consistent with FirstUseTitle, a theme-tinted symbol and one creation action. VoiceOver reads the title once. Keep the Today welcome line and all existing app artwork. Use StudioPress on color swatches and icon buttons, with one selection tick only for a different manual choice. A suggested icon, an unchanged selection and a restored preference should stay quiet. Verify the three empty screens on iPhone and iPad and check the picker at accessibility text sizes.
 
 Backup import must validate habit and daily entry identities before preview and merge. Check that restoring a large file twice preserves IDs and counts, and that rejecting a duplicate leaves existing records untouched. Device appearance choices remain local.
+
+### Archives · review 37
+
+Long-press a Today habit, an Overview habit label or a tracker to archive it. Keep Archive before Delete and retain the detail menus. Settings lists Archived habits and Archived trackers separately, with counts and an Unarchive action. Tracker archiving hides the item from active lists and weekly comparisons while preserving the original start, reset identities, order and appearance. Time continues to run. Both JSON and CSV backups include the archives. Verify migration from v10 and repeat imports into a fresh store.

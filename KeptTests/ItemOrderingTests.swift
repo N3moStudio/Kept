@@ -6,7 +6,7 @@ import KeptCore
 @Suite("Saved item ordering") @MainActor
 struct ItemOrderingTests {
     private func container(url: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KeptSchemaV10.self)
+        let schema = Schema(versionedSchema: KeptSchemaV11.self)
         let config = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) }
             ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self, configurations: config)

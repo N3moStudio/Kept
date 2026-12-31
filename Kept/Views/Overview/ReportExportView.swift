@@ -6,7 +6,7 @@ import UIKit
 struct ReportExportView: View {
     @Environment(\.dayBoundary) private var dayBoundary
     @Query(sort: \HabitRecord.sortOrder) private var habits: [HabitRecord]
-    @Query(sort: \TimeSinceRecord.startedAt) private var trackers: [TimeSinceRecord]
+    @Query(filter: #Predicate<TimeSinceRecord> { $0.archivedAt == nil }, sort: \TimeSinceRecord.startedAt) private var trackers: [TimeSinceRecord]
 
     @State private var range = ReportExport.Range.week
     @State private var includeNotes = false

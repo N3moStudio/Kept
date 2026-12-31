@@ -506,6 +506,8 @@ struct TodayView: View {
         .padding(.vertical, compactCards ? 1 : (todayLayout == "cards" ? 8 : 0))
         .contentShape(Rectangle())
         .contextMenu {
+            Button("Archive", systemImage: "archivebox") { confirmingArchiveOf = item.id }
+                .accessibilityIdentifier("habit.archive")
             Button("Delete", systemImage: "trash", role: .destructive) { moveToRecentlyDeleted(item.id) }
                 .accessibilityIdentifier("habit.delete")
         }

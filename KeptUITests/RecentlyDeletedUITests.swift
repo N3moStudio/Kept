@@ -13,7 +13,7 @@ final class RecentlyDeletedUITests: KeptUITestCase {
         let row = todayRows(in: app).firstMatch
         let id = habitID(of: row, prefix: "today.row.")
         row.press(forDuration: 1)
-        assertDeleteOnly(in: app, identifier: "habit.delete")
+        assertArchiveAndDelete(in: app, identifier: "habit.delete")
         capture(app, "17-habit-delete-menu")
         tapHabitDeleteMenu(in: app)
         XCTAssertTrue(todayRow(id, in: app).waitForNonExistence(timeout: 5))
@@ -88,7 +88,7 @@ final class RecentlyDeletedUITests: KeptUITestCase {
         XCTAssertFalse(first.label.hasPrefix("Darker"), "The decorative legend must not replace the habit label.")
         capture(app, "today-cards-before-delete")
         first.press(forDuration: 1)
-        assertDeleteOnly(in: app, identifier: "habit.delete")
+        assertArchiveAndDelete(in: app, identifier: "habit.delete")
         tapHabitDeleteMenu(in: app)
         XCTAssertTrue(todayRow(firstID, in: app).waitForNonExistence(timeout: 5))
         tapTab(.overview, in: app)
@@ -97,7 +97,7 @@ final class RecentlyDeletedUITests: KeptUITestCase {
         XCTAssertTrue(label.waitForExistence(timeout: 5), app.debugDescription)
         let labelID = label.identifier
         label.press(forDuration: 1)
-        assertDeleteOnly(in: app, identifier: "habit.delete")
+        assertArchiveAndDelete(in: app, identifier: "habit.delete")
         tapHabitDeleteMenu(in: app)
         XCTAssertTrue(app.descendants(matching: .any)[labelID].firstMatch.waitForNonExistence(timeout: 5))
         openSettingsPage("settings.recentlyDeleted", in: app)
@@ -130,7 +130,7 @@ final class RecentlyDeletedUITests: KeptUITestCase {
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         let detailID = detail.identifier
         detail.press(forDuration: 1)
-        assertDeleteOnly(in: app, identifier: "tracker.delete")
+        assertArchiveAndDelete(in: app, identifier: "tracker.delete")
         app.buttons["tracker.delete"].tap()
         XCTAssertTrue(app.buttons[detailID].waitForNonExistence(timeout: 5))
         openSettingsPage("settings.recentlyDeleted", in: app)
@@ -225,14 +225,47 @@ final class RecentlyDeletedUITests: KeptUITestCase {
     }
 
     @MainActor
-    private func assertDeleteOnly(in app: XCUIApplication, identifier: String) {
+    private func assertArchiveAndDelete(in app: XCUIApplication, identifier: String) {
         XCTAssertTrue(app.buttons[identifier].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(app.buttons["Edit"].isHittable)
-        XCTAssertFalse(app.buttons["Archive"].isHittable)
+        XCTAssertTrue(app.buttons[identifier == "tracker.delete" ? "tracker.archive" : "habit.archive"].isHittable)
     }
 
     @MainActor
     private func prefixedButton(_ prefix: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    @MainActor
+    func testLongPressArchives() {
+        let app = launchApp(seedProduction: true, seedTimeSince: true)
+        waitForTodayRows(in: app)
+        let row = todayRows(in: app).firstMatch
+        let habit = habitID(of: row, prefix: "today.row.")
+        row.press(forDuration: 1)
+        let archive = app.buttons["habit.archive"]
+        XCTAssertTrue(archive.waitForExistence(timeout: 6))
+        capture(app, "habit-archive-menu")
+        archive.tap()
+        let confirm = app.buttons[AccessibilityID.Today.archiveConfirmButton].firstMatch
+        if confirm.waitForExistence(timeout: 3) { confirm.tap() } else { app.buttons["Archive"].firstMatch.tap() }
+        XCTAssertTrue(todayRow(habit, in: app).waitForNonExistence(timeout: 6))
+        tapTab(.timeSince, in: app)
+        let tracker = prefixedButton("timeSince.detail.", in: app)
+        XCTAssertTrue(tracker.waitForExistence(timeout: 8))
+        let key = tracker.identifier
+        tracker.press(forDuration: 1)
+        let action = app.buttons["tracker.archive"]
+        XCTAssertTrue(action.waitForExistence(timeout: 6))
+        capture(app, "tracker-archive-menu")
+        action.tap()
+        XCTAssertTrue(app.buttons[key].waitForNonExistence(timeout: 6))
+        openSettingsPage("settings.archivedTrackers", in: app)
+        let restore = prefixedButton("tracker.unarchive.", in: app)
+        XCTAssertTrue(restore.waitForExistence(timeout: 8))
+        capture(app, "archived-trackers")
+        restore.tap()
+        tapTab(.timeSince, in: app)
+        XCTAssertTrue(app.buttons[key].waitForExistence(timeout: 8))
     }
 }

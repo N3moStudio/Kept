@@ -57,7 +57,7 @@ struct WeeklyReviewView: View {
     @Environment(\.habitTheme) private var habitTheme
     @Environment(\.locale) private var locale
     @Query(sort: \HabitRecord.sortOrder) private var habitRecords: [HabitRecord]
-    @Query(sort: \TimeSinceRecord.startedAt) private var trackerRecords: [TimeSinceRecord]
+    @Query(filter: #Predicate<TimeSinceRecord> { $0.archivedAt == nil }, sort: \TimeSinceRecord.startedAt) private var trackerRecords: [TimeSinceRecord]
     private var surface: Color { Color.keptBackgroundSecondary }
     private var secondary: Color { Color.keptForegroundSecondary }
 

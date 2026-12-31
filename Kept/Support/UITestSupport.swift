@@ -282,7 +282,7 @@ nonisolated enum UITestSupport {
     /// with it is unchanged.
     static func productionContainerOverride() -> ModelContainer? {
         guard isRunningUITests else { return nil }
-        let schema = Schema(versionedSchema: KeptSchemaV10.self)
+        let schema = Schema(versionedSchema: KeptSchemaV11.self)
         let configuration = ModelConfiguration(
             schema: schema,
             url: productionStoreURL(),

@@ -27,10 +27,10 @@ struct KeptSchemaTests {
         #expect(KeptSchemaV4.versionIdentifier == Schema.Version(4, 0, 0))
     }
 
-    @Test("Migration plan includes every shipped schema through V9")
+    @Test("Migration plan includes every shipped schema through V11")
     func migrationPlanShape() {
-        #expect(KeptMigrationPlan.schemas.count == 10)
-        #expect(KeptMigrationPlan.stages.count == 9)
+        #expect(KeptMigrationPlan.schemas.count == 11)
+        #expect(KeptMigrationPlan.stages.count == 10)
     }
 
     @Test("Opening build 23 preserves running timers and history, then saves units and vacations")
@@ -53,7 +53,7 @@ struct KeptSchemaTests {
         let options = HabitOptions(unit: "bottles", vacations: [
             HabitVacation(start: start, end: TestCalendar.day(3), calendar: TestCalendar.utc)
         ])
-        let schema = Schema(versionedSchema: KeptSchemaV10.self)
+        let schema = Schema(versionedSchema: KeptSchemaV11.self)
         let config = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         do {
             let store = try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
@@ -76,7 +76,7 @@ struct KeptSchemaTests {
 
     @Test("In-memory ModelContainer constructs from the current V9 schema")
     func containerBuildsFromPlan() throws {
-        let schema = Schema(versionedSchema: KeptSchemaV10.self)
+        let schema = Schema(versionedSchema: KeptSchemaV11.self)
         let container = try ModelContainer(
             for: schema,
             migrationPlan: KeptMigrationPlan.self,

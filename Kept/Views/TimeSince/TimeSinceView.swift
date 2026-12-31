@@ -9,7 +9,7 @@ struct TimeSinceView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
-    @Query(sort: \TimeSinceRecord.startedAt) private var records: [TimeSinceRecord]
+    @Query(filter: #Predicate<TimeSinceRecord> { $0.archivedAt == nil }, sort: \TimeSinceRecord.startedAt) private var records: [TimeSinceRecord]
     @State private var showsNew = false
     @State private var selectedTracker: UUID?
     @State private var undoAction: TimeSinceUndoAction?
@@ -124,9 +124,12 @@ struct TimeSinceView: View {
             .padding(scale.metric(regular: 18, compact: 17, accessibility: typeSize.isAccessibilitySize))
             .background(Color.keptBackgroundSecondary, in: RoundedRectangle(cornerRadius: 20))
             .contextMenu {
+                Button("Archive", systemImage: "archivebox") { archive(tracker.id) }
+                    .accessibilityIdentifier("tracker.archive")
                 Button("Delete", systemImage: "trash", role: .destructive) { moveToRecentlyDeleted(tracker.id) }
                     .accessibilityIdentifier("tracker.delete")
             }
+            .accessibilityAction(named: "Archive") { archive(tracker.id) }
             .accessibilityAction(named: "Delete") { moveToRecentlyDeleted(tracker.id) }
             ReorderGrip(name: tracker.name, identifier: "reorder.tracker.\(tracker.id)",
                 id: tracker.id,
@@ -138,6 +141,14 @@ struct TimeSinceView: View {
                 .padding(10)
             }
         }
+    }
+
+    private func archive(_ id: UUID) {
+        do {
+            try TimeSinceStore().setArchived(true, id: id, in: context)
+            undoAction = nil
+            feedback += 1
+        } catch { self.error = error.localizedDescription }
     }
 
     private func moveTrackers(from source: IndexSet, to destination: Int) {

@@ -7,7 +7,7 @@ import KeptCore
 struct TimeSincePersistenceTests {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)
     private func memoryStore() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KeptSchemaV10.self)
+        let schema = Schema(versionedSchema: KeptSchemaV11.self)
         return try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
             configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)).usingExplicitTestSaves()
     }
@@ -224,16 +224,60 @@ struct TimeSincePersistenceTests {
         }
         let tracker = TimeSinceTracker(name: "Scrolling", startedAt: start)
         do {
-            let schema = Schema(versionedSchema: KeptSchemaV10.self)
+            let schema = Schema(versionedSchema: KeptSchemaV11.self)
             let container = try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
                 configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)).usingExplicitTestSaves()
             #expect(try container.mainContext.fetch(FetchDescriptor<HabitRecord>()).first?.name == "Read")
             #expect(try container.mainContext.fetchCount(FetchDescriptor<CompletionRecord>()) == 1)
             try TimeSinceStore().save(tracker, in: container.mainContext)
         }
-        let schema = Schema(versionedSchema: KeptSchemaV10.self)
+        let schema = Schema(versionedSchema: KeptSchemaV11.self)
         let reopened = try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
             configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)).usingExplicitTestSaves()
         #expect(try reopened.mainContext.fetch(FetchDescriptor<TimeSinceRecord>()).first?.snapshot == tracker)
+    }
+
+    @Test("Build 36 history survives migration, archiving, JSON and CSV restore")
+    func archiveMigration() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("archive.store")
+        let id = UUID()
+        let reset = TimeSinceReset(date: start.addingTimeInterval(120))
+        do {
+            let schema = Schema(versionedSchema: KeptSchemaV10.self)
+            let old = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+            let item = KeptSchemaV10.TimeSinceRecord(id: id, name: "Coffee", startedAt: start, color: .blue)
+            item.icon = "cup.and.saucer.fill"
+            item.sortOrder = 3
+            old.mainContext.insert(item)
+            old.mainContext.insert(KeptSchemaV10.TimeSinceResetRecord(id: reset.id, date: reset.date, tracker: item))
+            try old.mainContext.save()
+        }
+        let schema = Schema(versionedSchema: KeptSchemaV11.self)
+        let current = try ModelContainer(for: schema, migrationPlan: KeptMigrationPlan.self,
+            configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+        let expected = TimeSinceTracker(id: id, name: "Coffee", startedAt: start, color: .blue,
+            resets: [reset], sortOrder: 3, icon: "cup.and.saucer.fill")
+        let descriptor = FetchDescriptor<TimeSinceRecord>()
+        #expect(try current.mainContext.fetch(descriptor).first?.snapshot == expected)
+        try TimeSinceStore().setArchived(true, id: id, in: current.mainContext)
+        let exporter = DefaultBackupExporter()
+        let doc = try exporter.export(from: ModelContext(current))
+        let importer = DefaultBackupImporter()
+        let json = try importer.parse(data: exporter.encode(doc))
+        let csv = try CSVBackupCoder().decode(CSVBackupCoder().encode(doc))
+        for file in [json, csv] {
+            let target = try memoryStore()
+            try importer.apply(file, to: target.mainContext)
+            try importer.apply(file, to: target.mainContext)
+            let fresh = ModelContext(target)
+            let items = try fresh.fetch(descriptor)
+            #expect(items.count == 1)
+            #expect(items.first?.archivedAt != nil)
+            try TimeSinceStore().setArchived(false, id: id, in: target.mainContext)
+            #expect(try ModelContext(target).fetch(descriptor).first?.snapshot == expected)
+        }
     }
 }

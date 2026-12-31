@@ -267,9 +267,12 @@ struct OverviewView: View {
                 habitLabel(row.habit, metrics: metrics[row.habit.id])
                     .contentShape(Rectangle())
                     .contextMenu {
+                        Button("Archive", systemImage: "archivebox") { archive(row.habit.id) }
+                            .accessibilityIdentifier("habit.archive")
                         Button("Delete", systemImage: "trash", role: .destructive) { moveToRecentlyDeleted(row.habit.id) }
                             .accessibilityIdentifier("habit.delete")
                     }
+                    .accessibilityAction(named: "Archive") { archive(row.habit.id) }
                     .accessibilityAction(named: "Delete") { moveToRecentlyDeleted(row.habit.id) }
 
                 // Spacer for the breathing room below the name + the
@@ -321,6 +324,12 @@ struct OverviewView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func archive(_ id: UUID) {
+        guard let record = records.first(where: { $0.id == id }) else { return }
+        HabitLifecycle().archive(record, at: .now, in: modelContext)
+        WidgetReloader.reloadAll(using: modelContext)
     }
 
     private func moveToRecentlyDeleted(_ id: UUID) {

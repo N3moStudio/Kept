@@ -157,7 +157,7 @@ struct BackupSettingsContainer<Content: View>: View {
             .listRowBackground(Color.keptBackgroundSecondary)
             Section {
                 DisclosureGroup("What's in a backup?") {
-                    Text("Backups include active and archived habits, their daily entries, and trackers with reset history. Recently Deleted and appearance settings stay on this device.")
+                    Text("Backups include active and archived habits and trackers, daily entries and reset history. Recently Deleted and appearance settings stay on this device.")
                     Text("Import merges by identity. Matching records are updated; other saved items stay. To start completely fresh, use Privacy & reset → Erase all data first.")
                 }.font(.subheadline)
             }.listRowBackground(Color.keptBackgroundSecondary)

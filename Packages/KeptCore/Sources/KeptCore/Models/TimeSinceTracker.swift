@@ -19,9 +19,10 @@ public struct TimeSinceTracker: Identifiable, Hashable, Codable, Sendable {
     public var resets: [TimeSinceReset]
     public var sortOrder: Int?
     public var icon: String?
+    public var archivedAt: Date?
 
     public init(id: UUID = UUID(), name: String, startedAt: Date = .now,
-                color: HabitColor = .green, resets: [TimeSinceReset] = [], sortOrder: Int? = nil, icon: String? = nil) {
+                color: HabitColor = .green, resets: [TimeSinceReset] = [], sortOrder: Int? = nil, icon: String? = nil, archivedAt: Date? = nil) {
         self.id = id
         self.name = name
         self.startedAt = startedAt
@@ -29,6 +30,7 @@ public struct TimeSinceTracker: Identifiable, Hashable, Codable, Sendable {
         self.resets = resets
         self.sortOrder = sortOrder
         self.icon = icon
+        self.archivedAt = archivedAt
     }
 
     public var orderedResets: [TimeSinceReset] {

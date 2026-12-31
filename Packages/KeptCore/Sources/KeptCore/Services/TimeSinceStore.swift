@@ -34,6 +34,7 @@ public struct TimeSinceStore {
         record.startedAt = tracker.startedAt
         record.color = tracker.color
         record.sortOrder = tracker.sortOrder
+        record.archivedAt = tracker.archivedAt
         if let icon = tracker.icon { record.icon = icon }
         for event in record.resets ?? [] where !incomingIDs.contains(event.id) {
             context.delete(event)
@@ -46,6 +47,15 @@ public struct TimeSinceStore {
                 context.insert(TimeSinceResetRecord(id: event.id, date: event.date, tracker: record))
             }
         }
+    }
+
+    /// Archive only changes visibility. Never rewrite reset relationships.
+    public func setArchived(_ archived: Bool, id: UUID, in context: ModelContext) throws {
+        let records = try context.fetch(FetchDescriptor<TimeSinceRecord>())
+        guard let record = records.first(where: { $0.id == id }) else { throw TimeSinceError.invalidTracker }
+        guard (record.archivedAt != nil) != archived else { return }
+        record.archivedAt = archived ? Date.now : nil
+        do { try context.save() } catch { context.rollback(); throw error }
     }
 
     public func delete(id: UUID, in context: ModelContext) throws {

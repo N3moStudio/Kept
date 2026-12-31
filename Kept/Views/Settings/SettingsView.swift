@@ -5,6 +5,7 @@ import KeptCore
 struct SettingsView: View {
     @State private var search = ""
     @Query(filter: #Predicate<HabitRecord> { $0.archivedAt != nil }) private var archived: [HabitRecord]
+    @Query(filter: #Predicate<TimeSinceRecord> { $0.archivedAt != nil }) private var archivedTrackers: [TimeSinceRecord]
     @Query private var deleted: [RecentlyDeletedRecord]
 
     private var recoveryCount: Int { deleted.filter { $0.expiresAt > .now }.count }
@@ -20,7 +21,7 @@ struct SettingsView: View {
         let calendar = query.matches("Your habits Day & week calendar start time first weekday")
         let vacation = query.matches("Your habits Vacation mode pause break resume dates schedule")
         let notifications = query.matches("Your habits Notifications alerts reminders")
-        let archive = query.matches("Data Archived habits restore")
+        let archive = query.matches("Data Archived habits trackers time since restore")
         let trash = query.matches("Data Recently Deleted trash recover restore")
         let transfer = query.matches("Data Import & export backup restore files CSV JSON")
         let privacy = query.matches("Data Privacy & reset erase")
@@ -60,6 +61,12 @@ struct SettingsView: View {
                             NavigationLink(value: ArchivedHabitsRoute.list) {
                                 SettingsRow(title: "Archived habits", symbol: "archivebox", subtitle: archived.isEmpty ? nil : "\(archived.count) saved")
                             }.accessibilityIdentifier(AccessibilityID.Settings.archivedRow)
+                        }
+                        if archive {
+                            NavigationLink { ArchivedTrackersView() } label: {
+                                SettingsRow(title: "Archived trackers", symbol: "clock.arrow.circlepath",
+                                    subtitle: archivedTrackers.isEmpty ? nil : "\(archivedTrackers.count) saved")
+                            }.accessibilityIdentifier("settings.archivedTrackers")
                         }
                         if trash {
                             NavigationLink { RecentlyDeletedView() } label: {
@@ -107,5 +114,54 @@ struct SettingsView: View {
             .navigationDestination(for: ArchivedHabitsRoute.self) { $0.destination }
         }
         .keptSettingsAppearance()
+    }
+}
+
+private struct ArchivedTrackersView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.habitTheme) private var theme
+    @Query(filter: #Predicate<TimeSinceRecord> { $0.archivedAt != nil },
+           sort: \TimeSinceRecord.archivedAt, order: .reverse) private var records: [TimeSinceRecord]
+    @State private var failure: String?
+
+    var body: some View {
+        List {
+            if !records.isEmpty {
+                Section {
+                    ForEach(records.map { $0.snapshot }) { tracker in
+                        HStack {
+                            Image(systemName: tracker.displayIcon).foregroundStyle(tracker.color.color(in: theme))
+                                .frame(width: 28).accessibilityHidden(true)
+                            VStack(alignment: .leading) {
+                                Text(tracker.name).font(.headline)
+                                Text("Resets: \(tracker.resets.count)").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Unarchive") { restore(tracker.id) }
+                                .buttonStyle(.bordered).accessibilityIdentifier("tracker.unarchive.\(tracker.id)")
+                        }
+                        .contextMenu {
+                            Button("Unarchive", systemImage: "arrow.uturn.backward") { restore(tracker.id) }
+                        }
+                    }
+                } footer: {
+                    Text("Archived trackers keep their original start time and reset history. Time continues to count.")
+                }
+                .listRowBackground(Color.keptBackgroundSecondary)
+            }
+        }
+        .overlay {
+            if records.isEmpty { ContentUnavailableView("No archived trackers", systemImage: "archivebox") }
+        }
+        .keptSettingsPage()
+        .navigationTitle("Archived trackers")
+        .alert("Couldn’t unarchive tracker", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button("OK") { failure = nil }
+        } message: { Text(failure ?? "") }
+    }
+
+    private func restore(_ id: UUID) {
+        do { try TimeSinceStore().setArchived(false, id: id, in: context) }
+        catch { failure = error.localizedDescription }
     }
 }

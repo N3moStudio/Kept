@@ -30,6 +30,7 @@ PRODUCTION_FILES = [
     "Models/Persistence/KeptSchemaV8.swift",
     "Models/Persistence/KeptSchemaV9.swift",
     "Models/Persistence/KeptSchemaV10.swift",
+    "Models/Persistence/KeptSchemaV11.swift",
     "Models/HabitOptions.swift",
     "Services/DayBoundary.swift",
     "Models/TimeSinceTracker.swift",

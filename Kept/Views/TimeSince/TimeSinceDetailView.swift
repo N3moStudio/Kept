@@ -125,6 +125,12 @@ struct TimeSinceDetailView: View {
                 Menu {
                     Button("Edit", systemImage: "pencil") { undoAction = nil; sheet = .edit }
                         .accessibilityIdentifier("timeSince.edit")
+                    Button("Archive", systemImage: "archivebox") {
+                        do {
+                            try TimeSinceStore().setArchived(true, id: trackerID, in: context)
+                            dismiss()
+                        } catch { self.error = error.localizedDescription }
+                    }
                     Button("Delete tracker", systemImage: "trash", role: .destructive) { undoAction = nil; showsDelete = true }
                 } label: { Label("Tracker options", systemImage: "ellipsis") }
                 .accessibilityIdentifier("timeSince.options")

@@ -8,7 +8,7 @@ import KeptCore
 @MainActor
 struct HabitSortOrderTests {
     private func makeContainer() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KeptSchemaV10.self)
+        let schema = Schema(versionedSchema: KeptSchemaV11.self)
         return try ModelContainer(
             for: schema,
             migrationPlan: KeptMigrationPlan.self,
